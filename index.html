@@ -1410,82 +1410,31 @@ function smartTranslateCompany(str) {
  * 中文街道习惯是"大→小"，英文是"小→大"（Room → Building → No. → Road → Sub-district）。
  * 这里做法：先拆成结构化片段，再反序拼接。
  */
+function normalizeStreet(text) {
+  return String(text || "").normalize("NFKC").replace(/[零〇一二三四五六七八九十百千万两]+(?=号)/g, token => {
+    const digits = {零:0,〇:0,一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+    if (!/[十百千万]/.test(token)) return [...token].map(c => digits[c]).join("");
+    let total=0, section=0, n=0;
+    for (const c of token) {
+      if (c in digits) n=digits[c];
+      else if (c === "万") { total+=(section+n)*10000; section=0; n=0; }
+      else { section+=(n || 1)*({十:10,百:100,千:1000}[c]); n=0; }
+    }
+    return String(total+section+n);
+  });
+}
+
+// 逐段翻译，保留所有地址片段；不再只抽取少数匹配后丢弃剩余内容。
 function translateStreet(text) {
-  if (!text) return "";
-
-  // 如果文本几乎没有中文（英文地址直接传进来），直接做清洗保留
-  const chineseCount = (text.match(/[一-龥]/g) || []).length;
-  if (chineseCount <= 1) {
-    return text.replace(/[,，]/g, ",")
-               .replace(/\s*,\s*/g, ", ")
-               .replace(/\s+/g, " ")
-               .trim();
-  }
-
-  const t = text.replace(/\s+/g, "");
-
-  // 片段抽取
-  const segs = [];
-  let m;
-
-  // 室/房号  例: 502室 / 室502
-  m = t.match(/(\d+)\s*室/) || t.match(/室\s*(\d+)/);
-  if (m) segs.push({order: 1, text: "Room " + m[1]});
-
-  // 单元  例: 3单元
-  m = t.match(/(\d+)\s*单元/) || t.match(/单元\s*(\d+)/);
-  if (m) segs.push({order: 2, text: "Unit " + m[1]});
-
-  // 层/楼层 (注意：避免跟"X楼"冲突，层通常是"X层")
-  m = t.match(/(\d+)\s*层/);
-  if (m) segs.push({order: 3, text: m[1] + "F"});
-
-  // 栋/幢/座/号楼  例: A栋 / 3栋 / 1号楼
-  m = t.match(/([A-Za-z0-9]+)\s*[栋幢座]/) || t.match(/(\d+)\s*号楼/);
-  if (m) segs.push({order: 4, text: "Building " + m[1]});
-
-  // 门牌号  例: 88号 (但不能是前面已匹配的"号楼"的号)
-  const streetNoMatch = t.replace(/\d+号楼/g, "").match(/(\d+)\s*号(?!楼)/);
-  if (streetNoMatch) segs.push({order: 6, text: "No." + streetNoMatch[1]});
-
-  // 路/街/大道/巷
-  m = t.match(/([一-龥A-Za-z0-9]+?)(路|街|大道|大街|巷|弄)/);
-  if (m) {
-    const roadName = pinyinizeKeepLatin(m[1]).replace(/\s+/g,"");
-    const roadType = {"路":"Road","街":"Street","大道":"Avenue","大街":"Street","巷":"Lane","弄":"Lane"}[m[2]];
-    segs.push({order: 7, text: roadName + " " + roadType});
-  }
-
-  // 工业园 / 产业园 / 科技园
-  m = t.match(/([一-龥A-Za-z0-9]+?)(工业园区|工业园|产业园|科技园|创业园)/);
-  if (m) {
-    const parkName = pinyinizeKeepLatin(m[1]).replace(/\s+/g,"");
-    const parkType = {"工业园区":"Industrial Park","工业园":"Industrial Park","产业园":"Industrial Park","科技园":"Technology Park","创业园":"Entrepreneurship Park"}[m[2]];
-    segs.push({order: 5, text: parkName + " " + parkType});
-  }
-
-  // 街道（Sub-district） 例: 观澜街道
-  m = t.match(/([一-龥]+?)街道/);
-  if (m) {
-    const subName = pinyinizeKeepLatin(m[1]).replace(/\s+/g,"");
-    segs.push({order: 8, text: subName + " Sub-district"});
-  }
-
-  // 镇
-  m = t.match(/([一-龥]+?)镇/);
-  if (m) {
-    const townName = pinyinizeKeepLatin(m[1]).replace(/\s+/g,"");
-    segs.push({order: 8, text: townName + " Town"});
-  }
-
-  // 如果什么都没匹配到，退化为整体拼音
-  if (segs.length === 0) {
-    return pinyinizeKeepLatin(text).replace(/\s+/g," ").trim();
-  }
-
-  // 按 order 升序(= 小单位在前)
-  segs.sort((a,b) => a.order - b.order);
-  return segs.map(s => s.text).join(", ");
+  let value = normalizeStreet(text);
+  if (!/[一-龥]/.test(value)) return value;
+  const protectedParts=[];
+  value=value.replace(/([0-9]+(?:[-/之][0-9]+)*[A-Za-z]?)\s*号(?!楼)/g, (_, n) => {
+    protectedParts.push("No."+n.replace(/之/g,"-"));
+    return " ADDRESSMARK"+String.fromCharCode(65+protectedParts.length-1)+"TOKEN ";
+  });
+  value=smartTranslate(value, ADDRESS_WORDS);
+  return value.replace(/ADDRESSMARK([A-Z])TOKEN/g, (_,c)=>protectedParts[c.charCodeAt(0)-65]);
 }
 
 /** 从一整段文本里尝试识别各字段 */
@@ -1586,6 +1535,7 @@ function parseAddress(raw) {
   // 0. 标点与常见后缀的规范化(自动纠错,不改动真正的文字)
   raw = normalizePunctuation(raw);
 
+  result._provinceConflict = new Set(Object.keys(PROVINCES).filter(k => raw.includes(k)).map(k=>PROVINCES[k].en)).size > 1;
   // 1. 邮编：找 6 位连续数字
   const pcMatch = raw.match(/\b(\d{6})\b/);
   if (pcMatch) result.postalCode = pcMatch[1];
@@ -1827,8 +1777,11 @@ function parseAddress(raw) {
 
 /** 格式完整性检查：只检查原始详细地址，翻译不能补出缺失的门牌。 */
 function validateStreet(value) {
-  const s = String(value || "").normalize("NFKC").trim();
+  const s = normalizeStreet(value).trim();
   if (s.length < 3) return {ok: false, message: "太简略，请补充路名和门牌号"};
+  if (/(?:无|没有|暂无|不详|待定).{0,4}(?:门牌|号)|(?:订单|电话|手机|联系|邮编|postal|phone|order)\s*[:：]?\s*[0-9]|[0-9]{7,}/i.test(s)) {
+    return {ok:false, message:"含无门牌说明或非地址号码，请核实门牌号"};
+  }
   const road = /(?:路|大道|大街|巷|弄|街(?!道))|\b(?:road|rd\.?|street|st\.?|avenue|ave\.?|lane|ln\.?)\b/i;
   const place = /(?:村|园区|工业园|产业园|科技园|小区|大厦|广场)|\b(?:village|industrial\s+park|technology\s+park|residential\s+community)\b/i;
   // 号楼、栋、室、邮编均不能代替门牌号。
@@ -1919,8 +1872,8 @@ function render() {
       if (!valueCn) {
         status = "err";
         statusText = "❌ 未填写";
-      } else if (!/^\d{6}$/.test(valueCn)) {
-        status = "err"; statusText = "❌ 应为 6 位数字";
+      } else if ((!/^[1-9]\d{5}$/.test(valueCn) || /^(\d)\1{5}$/.test(valueCn))) {
+        status = "err"; statusText = "❌ 请填有效的六位邮编（不能为全零或重复占位值）";
       } else { status = "ok"; statusText = "✅"; }
     }
 
@@ -1990,7 +1943,12 @@ function render() {
     }
   });
 
-  const allOk = Object.values(fieldValues).every(v => v.status === "ok");
+  const locationIssues = [];
+  if (d.city && CITIES[d.city] && d.province !== CITIES[d.city].province) locationIssues.push("省与城市不匹配，请核实实际所在地");
+  if (d.district && DISTRICTS[d.district] && DISTRICTS[d.district].city && DISTRICTS[d.district].city !== d.city) locationIssues.push("区县与城市不匹配，请核实实际所在地");
+  if (d.district && (!DISTRICTS[d.district] || !DISTRICTS[d.district].city)) locationIssues.push("区县归属未能核验，请核实并使用词典支持的完整区县名；当前不能自动放行");
+  if (d._provinceConflict) locationIssues.push("原始地址包含多个不同省份，请核实后重新输入");
+  const allOk = locationIssues.length === 0 && Object.values(fieldValues).every(v => v.status === "ok");
 
   let finalBlock = "";
   if (allOk) {
@@ -2013,6 +1971,7 @@ function render() {
       <thead><tr><th style="width:28%">字段</th><th>您填写的</th><th>英文结果</th><th style="width:18%">状态</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
+    ${locationIssues.map(it => `<div class="status-err">❌ ${escapeHtml(it)}</div>`).join("")}
     ${finalBlock}
   </div>`;
 
