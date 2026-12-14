@@ -1824,6 +1824,25 @@ function parseAddress(raw) {
 
 /* ========== 6. 渲染与交互 ========== */
 
+
+/** 格式完整性检查：只检查原始详细地址，翻译不能补出缺失的门牌。 */
+function validateStreet(value) {
+  const s = String(value || "").normalize("NFKC").trim();
+  if (s.length < 3) return {ok: false, message: "太简略，请补充路名和门牌号"};
+  const road = /(?:路|大道|大街|巷|弄|街(?!道))|\b(?:road|rd\.?|street|st\.?|avenue|ave\.?|lane|ln\.?)\b/i;
+  const place = /(?:村|园区|工业园|产业园|科技园|小区|大厦|广场)|\b(?:village|industrial\s+park|technology\s+park|residential\s+community)\b/i;
+  // 号楼、栋、室、邮编均不能代替门牌号。
+  const cnNumber = /[0-9零〇一二三四五六七八九十百千万两]+(?:[-－之][0-9零〇一二三四五六七八九十百千万两]+)*[A-Za-z]?\s*号(?!\s*(?:楼|栋|幢|座|房|室))/;
+  const enNumber = /\b(?:no\.?|number)\s*[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?(?![A-Za-z0-9])/i;
+  // 英文常见顺序：88 Keyuan Road / Keyuan Road 88。
+  const enRoadNumber = /(?:^|[,;\n])\s*[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?\s+(?:[A-Za-z][A-Za-z'’-]*\s+){1,8}(?:Road|Rd|Street|St|Avenue|Ave|Lane|Ln)\b|\b(?:Road|Rd|Street|St|Avenue|Ave|Lane|Ln)\.?\s+[0-9]{1,5}[A-Za-z]?(?![A-Za-z0-9])/i;
+  if (!road.test(s) && !place.test(s)) return {ok: false, message: "缺少路名或具体村/园区名称"};
+  if (!cnNumber.test(s) && !enNumber.test(s) && !enRoadNumber.test(s)) {
+    return {ok: false, message: "缺少门牌号，请补充如88号 / No.88"};
+  }
+  return {ok: true, message: ""};
+}
+
 const RULES = [
   {key: "company", cn: "制造商名称", en: "Manufacturer Name", required: true, placeholder: "例如：深圳美丽制造有限公司"},
   {key: "country", cn: "国家", en: "Country", required: true, fixed: "China"},
@@ -1892,15 +1911,9 @@ function render() {
       else { status = "ok"; statusText = "✅"; }
     } else if (rule.key === "street") {
       valueCn = d.street; valueEn = d.streetEn;
-      // 街道必须包含明确的道路/门牌关键词
-      const STREET_KEYWORDS = /(路|街|大道|大街|巷|弄|号|栋|幢|座|楼|层|室|单元|工业园|产业园|科技园|园区|小区|\bRoad\b|\bStreet\b|\bAvenue\b|\bLane\b|\bNo\.?\s*\d|\bBuilding\b|\bRoom\b|\bFloor\b|\bUnit\b)/i;
-      if (!valueCn || valueCn.length < 3) {
-        status = "err"; statusText = "❌ 太简略";
-      } else if (!STREET_KEYWORDS.test(valueCn) && !STREET_KEYWORDS.test(valueEn || "")) {
-        status = "err"; statusText = "❌ 缺门牌/路名";
-      } else {
-        status = "ok"; statusText = "✅";
-      }
+      const streetCheck = validateStreet(valueCn);
+      status = streetCheck.ok ? "ok" : "err";
+      statusText = streetCheck.ok ? "✅" : "❌ " + streetCheck.message;
     } else if (rule.key === "postalCode") {
       valueCn = d.postalCode; valueEn = d.postalCode;
       if (!valueCn) {
@@ -1949,7 +1962,7 @@ function render() {
           tipText = "可在快递单、营业执照或问物业确认";
         }
       }
-      else if (rule.key === "street") tipText = "必须包含「路/街/大道/号/栋/楼/室/园区」之一，仅「地名」或「厂名」不算详细地址";
+      else if (rule.key === "street") tipText = "必须同时包含路名（或具体村/园区名称）和门牌号，如「科苑路88号」或「No.88 Keyuan Road」。仅路名、楼栋房号或邮编不能通过；无正式门牌号请先核实，不要编造。";
       else if (rule.key === "company") {
         const realIssues = (d.companyIssues || []).filter(it => !it.startsWith("ℹ️"));
         if (realIssues.length) {
@@ -1983,7 +1996,7 @@ function render() {
   if (allOk) {
     const finalText = buildFinalText(fieldValues);
     finalBlock = `<div class="final-card">
-      <h3>✅ 地址已完整，可以直接复制使用</h3>
+      <h3>✅ 必填字段格式检查通过，请核对实际地址后使用</h3>
       <div class="final-text">${escapeHtml(finalText)}</div>
       <button class="big" id="copyBtn">📋 复制英文地址到剪贴板</button>
       <button id="updateBtn" class="secondary" style="margin-top:10px;width:100%;">🔄 修改后重新生成</button>
@@ -2060,7 +2073,12 @@ function applyFixes() {
   inputs.forEach(inp => {
     const key = inp.dataset.key;
     let val = inp.value.trim();
-    if (!val) return;
+    if (!val) {
+      currentData[key] = "";
+      if (key + "En" in currentData) currentData[key + "En"] = "";
+      if (key === "company") currentData.companyIssues = [];
+      return;
+    }
 
     // 只处理商家真正修改过的字段(避免把 ✅ 已识别的清洗版名字再跑一遍清洗流程,导致后缀丢失)
     const currentValMap = {
@@ -2147,7 +2165,7 @@ function applyFixes() {
       currentData.street = val;
       currentData.streetEn = translateStreet(val);
     } else if (key === "postalCode") {
-      currentData.postalCode = val.replace(/\D/g, "").slice(0, 6);
+      currentData.postalCode = val;
     }
   });
   render();
