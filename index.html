@@ -30,7 +30,7 @@ textarea{display:block;resize:vertical;width:100%;padding:13px 15px;border-radiu
 <section class="field"><div class="label"><label for="street"><span class="index">2</span>当前经营场所</label><button type="button" class="minor" aria-controls="sample" aria-expanded="false">查看正确示例</button></div>
 <div class="example" id="sample" hidden><strong>后台地址示例 · 仅供参考，请勿照抄</strong><div class="eg"><div><small>国家 / 地区</small><b>CN（中国）</b></div><div><small>省</small><b>Guangdong</b></div><div><small>市</small><b>Shenzhen</b></div><div><small>地址 1</small><b>Room 502, Building A, No. 88 Kexue Road, Nanshan District</b></div><div><small>邮政编码</small><b>518057</b></div></div>
 <p>地址 1 按房间、楼栋、门牌、街道、区或乡镇的顺序写。只写执照上实际有的信息。</p></div>
-<textarea rows="3" id="street" aria-describedby="streetHelp streetCheck" placeholder="输入营业执照上的经营场所，或粘贴后台「地址 1」，支持中文或英文"></textarea>
+<textarea rows="3" id="street" aria-describedby="streetHelp streetCheck" placeholder="粘贴一条经营场所地址。中文或中英文混填时可获取豆包提问模板"></textarea>
 <div class="line"><span id="streetHelp">对应后台「地址 1」。核对街道、区或乡镇，以及执照上实际有的门牌和楼栋。</span><span id="streetCount">0 / 500</span></div>
 <div id="streetCheck" aria-live="polite"></div>
 <div id="register" class="notice" hidden><strong>营业执照上确实没有门牌号？</strong><p>请保留实际楼栋和房间信息，无需自行编造号码。完成登记后回到此页确认。</p><a href="https://bytedance.my.larkoffice.com/share/base/form/shrmyZLIfAzzbAkH2PAxeMuV2Ge" target="_blank" rel="noopener noreferrer">前往飞书登记无门牌号</a>
@@ -1672,7 +1672,7 @@ function parseAddress(raw) {
 
 /** 格式完整性检查：只检查原始详细地址，翻译不能补出缺失的门牌。 */
 const $=k=>document.getElementById(k);
-const val=k=>$(k).value.trim().replace(/\s+/g,' '),norm=v=>v.toLowerCase().replace(/ (province|city)$/,'');
+const val=k=>$(k).value,norm=v=>v.toLowerCase().replace(/ (province|city)$/,'');
 function doorNumber(s){
 const candidate=s.replace(/\b(?:building|block|room|floor|unit|tower|apt|suite|flat|warehouse|workshop|factory)\s*(?:no\.?|number|#)\s*\d+[a-z]?/ig,' ');
 const found=/(?:\bno\.?\s*|#\s*|\bnumber\s+)(?!0+\b)(\d{1,5}[a-z]?(?:[-/]\d+)?)\b|(?:^|,)\s*(?!0+\b)(\d{1,5}[a-z]?(?:[-/]\d+)?)\s+(?:[a-z'-]+\s+){1,6}(?:road|street|lane|avenue|alley|boulevard|drive|way)\b/i.exec(candidate);
@@ -1689,7 +1689,7 @@ let reasons=[];
 const num=doorNumber(s);
 if(/\b(?:NULL|undefined)\b/i.test(s))reasons.push('请删除空值标记并补齐真实信息。');
 if(!s)reasons.push('请填写详细地址。');
-else if(/[^a-z0-9 ,.#()&'/-]/i.test(s))reasons.push('请将中文完整翻译为英文，并使用英文标点。');
+else if(/[^a-z0-9 ,.#()&'/-]/i.test(s))reasons.push('请使用英文字母、数字和英文标点。');
 else{
 if(s.length>500)reasons.push('地址 1 不能超过 500 个字符。');
 if(!/\b[a-z0-9'-]+\s+(road|street|lane|avenue|boulevard|alley|drive|way|highway|village|park|square|plaza|zone|garden|market|community|estate|path|hutong)\b/i.test(s))reasons.push('未识别到街道、村或园区，请写全名称并用空格分词。');
@@ -1719,38 +1719,6 @@ if(!v)return '';
 if(!/\p{Script=Han}/u.test(v)&&!normalizeIndividualSuffix(v).suffix)return v;
 return translateCompany(v)
 }
-function addressDraft(raw){
-raw=raw.normalize('NFKC').trim().replace(/^(?:地址|经营场所|住所|注册地址)\s*:?\s*/,'');
-const a=parseAddress(raw);
-let street=a.street||'',district=a.districtEn||'',areas=[],pieces=[];
-let origin=raw.replace(/^(中国|中华人民共和国)\s*/,'').replace(/(?:邮政编码|邮编)?\s*:?\s*\b\d{6}\b(?!号|室)/g,'').replace(/[ ,，。;；]/g,'');
-for(const dict of [PROVINCES,CITIES]){
-  const key=Object.keys(dict).filter(k=>origin.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
-  if(key){origin=origin.slice(key.length);if(dict===CITIES)a.cityEn=dict[key].en;else a.provinceEn=dict[key].en}
-}
-if(/[\u4e00-\u9fff]/.test(raw)&&origin){
- street=origin;district='';
- const second=Object.keys(CITIES).find(k=>street.startsWith(k)&&k.endsWith('市'));
- if(second){if(CITIES[second].en!==a.cityEn)areas.push(CITIES[second].en+' City');street=street.slice(second.length)}
- const dk=Object.keys(DISTRICTS).filter(k=>street.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
- if(dk){district=DISTRICTS[dk].en;street=street.slice(dk.length)}
- else {
- const d=street.match(/^([一-龥]{2,6}?)(区|县)(?=.)/);
- if(d&&!/(园|开发|工业|小|社区|高新|保税)$/.test(d[1])){district=pinyinizeCompany(d[1])+(d[2]==='县'?' County':' District');street=street.slice(d[0].length)}
- }
-}
-if(district)areas.unshift(district);
-const town=street.match(/^([一-龥]{1,9}?)(街道|乡|镇)(?=.)/);
-if(town&&!/[路巷号]/.test(town[1])){areas.unshift(pinyinizeCompany(town[1])+' '+({乡:'Township',镇:'Town',街道:'Sub-district'})[town[2]]);street=street.slice(town[0].length)}
-street=normalizeStreet(street).replace(/(\d+)号之([零〇一二三四五六七八九十百\d]+)/g,(_,n,b)=>n+'-'+normalizeStreet(b+'号'));
-let door='';
-let rest=street.replace(/([A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)*)(号楼|号栋|号房|室|栋|幢|座|楼|层|单元|号)/g,(full,n,k)=>{
-if(k==='号'){if(door)return full;door='No. '+n;return ' '}
-pieces.unshift(({号楼:'Building ',号栋:'Building ',号房:'Room ',室:'Room ',栋:'Building ',幢:'Building ',座:'Block ',楼:'Floor ',层:'Floor ',单元:'Unit '})[k]+n);return ' '}).trim();
-let base=translateStreet(rest).trim();
-return {province:a.provinceEn||'',city:a.cityEn||'',street:[...pieces,[door,base].filter(Boolean).join(' '),...areas].filter(Boolean).join(', '),zip:/\d{6}(?:号|室)/.test(raw)?'':a.postalCode||''}
-}
-
 const empty=t=>!t||/^(null|undefined|n\/a|无|[-—]+)$/i.test(t);
 function glued(t){
  return /[a-z]{16,}/i.test(t)||/\b(?:guangzhou|shenzhen|shanghai|dongguan|yiwu|shantou|hangzhou|beijing|jinjiang|quanzhou|ningbo|jinhua|foshan|suzhou|chengdu)[a-z]{2,}/i.test(t)||/[a-z]{2,}(?:youxiangongsi|fushiyouxiangongsi|dianzijingwu|gongchang|gongsi|shanghang|fuzhuang|maoyi|apparel|garment|factory|clothing|trading|coltd)\b/i.test(t)
@@ -1775,18 +1743,8 @@ function companyProblems(n){
  if(/^(?:room|building|no\.?|unit)\s*\d/i.test(n))out.push('请把地址移到「地址 1」，在此填写制造商名称。');
  return [...new Set(out)]
 }
-function englishStreet(t){
- if(empty(t))return '';
- if(/[一-龥]/.test(t))return addressDraft(t).street;
- const list=t.normalize('NFKC').split(/[,;]+/).map(x=>x.trim()).filter(Boolean);
- const areas=new Set([...Object.values(PROVINCES),...Object.values(CITIES)].map(x=>norm(x.en)));
- while(list.length>1){
- const token=list[list.length-1];
- // Preserve a county-level city after the prefecture has been split out.
- if(/ City$/i.test(token)&&list.slice(0,-1).some(x=>/ (?:Sub-?district|Town|Township|Village)$/i.test(x))&&['Yiwu','Jinjiang'].some(x=>norm(token)===norm(x)))break;
- if(/^(CN|China|CN\s*\(China\)|\d{6})$/i.test(token)||areas.has(norm(token)))list.pop();else break
- }
- return list.join(', ')
+function addressLanguage(t){
+ return han(t)||/[^\x00-\x7f]/.test(t.normalize('NFKC'))||/known as the|[a-z]{16,}|[a-z]{3,}(?:road|lane|street|district|town)\b/i.test(t)
 }
 const fields=['company','street'], undo={},saved={},checked={};
 const han=t=>/\p{Script=Han}/u.test(t);
@@ -1833,13 +1791,19 @@ function needsReview(t){
  return {p,mixed};
 }
 const askText='请帮我把营业执照上的制造商名称翻译成英文。中文全称为【请在这里填写执照上的一个完整名称】。请保留地名、字号、行业、企业类型和括号内的个体工商户等信息。将地名、字号、行业词和企业类型用空格分开，行业及企业类型使用标准英文，不要整串拼音连写。若有歧义请先向我确认，不要猜测或合并不同企业。最后请单独给出可填写的英文全称。';
-function helpWithName(box){
+const addressQuestion='请将我营业执照上的一条经营场所地址翻译为英文，用于制造商信息的「地址 1」。原文为【请在这里填入营业执照上的一条中文经营场所地址】。请按房间、楼层、楼栋、门牌、街道、区或乡镇的顺序排列，保留原文中所有实际存在的编号、地名和园区名，英文单词之间保留空格。不要把楼栋号或房间号当门牌号，不要编造缺失信息。国家、省、市和邮编由后台单独填写。若发现多条地址、信息矛盾或含义不清，请先问我，不要拼接或猜测。核实后请单独给出可复制的英文地址 1。';
+function translationHelp(box,k){
+ const street=k==='street',template=street?addressQuestion:askText;
  const card=document.createElement('div');card.className='helpName';
  card.innerHTML='<strong>不确定怎么翻译？可以问豆包</strong><p>复制提问模板，把【】里的文字换成执照上的中文全称。核实译名后，粘贴回上方名称框重新检查。</p><div><button type="button">复制提问模板</button><a href="https://www.doubao.com/" target="_blank" rel="noopener noreferrer">打开豆包</a></div><small>模板不包含您填写的内容。本页不会自动发送信息。</small>';
+ if(street){
+ card.querySelector('p').textContent='复制提问模板，把【】里的文字换成执照上的一条中文经营场所地址。核对英文地名、门牌、楼栋和楼层后，粘贴回上方「当前经营场所」重新检查。';
+ card.querySelector('button').textContent='复制地址提问模板'
+ }
  const b=card.querySelector('button');
  b.onclick=async()=>{
- try{await navigator.clipboard.writeText(askText);b.textContent='✓ 模板已复制'}
- catch{prompt('请复制这段提问模板',askText)}
+ try{await navigator.clipboard.writeText(template);b.textContent='✓ 模板已复制'}
+ catch{prompt('请复制这段提问模板',template)}
  };
  box.append(card)
 }
@@ -1847,7 +1811,7 @@ function helpWithName(box){
 function inspect(k,t,registered=false){
  const name=k==='company',ok=[],bad=[];
  let proposal='',cn=han(t),help=false;
- if(empty(t))return {ok,bad:[name?'请填写营业执照上的制造商全称。':'请填写经营场所的详细地址。'],proposal};
+ if(empty(t.trim()))return {ok,bad:[name?'请填写营业执照上的制造商全称。':'请填写经营场所的详细地址。'],proposal};
  if(name){
  const base=t.normalize('NFKC'),s=nameDraft(t).replace(/\bco\s*\.?\s*,?\s*ltd\.?$/i,'CO., LTD.');
  const {p,mixed}=needsReview(base);
@@ -1880,18 +1844,25 @@ function inspect(k,t,registered=false){
  }
  if(saved.company?.type&&!t.toUpperCase().includes(saved.company.type)&&!(saved.company.type===INDIVIDUAL_CANONICAL&&/\b(individual business|ind\.?\s*bus\.?)\)?$/i.test(t)))bad.push('请保留原名称中的企业主体类型。')
  }else{
- let draft=englishStreet(t),num=doorNumber(draft);
- if(draft!==t&&!isSample(draft))proposal=draft;
- if(cn)bad.push('后台「地址 1」需使用英文。请核对译文，再采用或自行修改。');
- else if(/^[a-z0-9 ,.#()&'/-]+$/i.test(t)&&/[a-z]/i.test(t))ok.push('地址字符格式正确。');
- if(!cn&&draft!==t&&draft.split(',').length<t.split(/[,;，]/).length)bad.push('请把单独的地区和邮编信息从「地址 1」中移除。');
- const evaluation=validate(cn?draft:t,registered&&!num?'none':'yes',registered);
- if(evaluation.street)bad.push(...evaluation.street.split('\n'));
- if(num)ok.push('识别到门牌号 '+num.toUpperCase()+'，请与执照核对。');
- else if(registered)ok.push('已由您确认完成无门牌号登记。');
- if(!empty(draft)&&/\b[a-z'-]+\s+(district|town|township|county|new area|sub-?district)\b/i.test(draft))ok.push('已识别区或乡镇。');
- if(saved.street?.num&&saved.street.num!==num)bad.push('门牌与原文中的 '+saved.street.num+' 号不一致，请核对或撤销译文。');
- if(isSample(draft)&&!bad.some(x=>x.includes('示例')))bad.push('请勿照抄教学示例。')
+ const num=doorNumber(t);
+ const mixed=cn&&/[a-z]{2,}/i.test(t);
+ help=addressLanguage(t);
+ if(cn){
+   bad.push(mixed?'当前地址中英文混填。请对照执照，只保留一条经营场所的英文地址。':'后台「地址 1」需要英文。请核实译文后粘贴回上方重新检查。');
+   if(mixed&&/\b(district|town|road|street|lane)\b/i.test(t)&&/[区市镇县]/.test(t))bad.push('可能包含两处经营场所，请核对地名、楼栋及楼层，勿把不同地址拼在一起。');
+   if(t.length>500)bad.push('地址 1 不能超过 500 个字符。');
+ }else{
+   const evaluation=validate(t,registered&&!num?'none':'yes',registered);
+   if(evaluation.street)bad.push(...evaluation.street.split('\n'));
+   if(/\bknown as the\b/i.test(t))bad.push('请核对楼层描述，删除与实际地址无关的文字。');
+   const tail=t.trim().split(/[,;]+/).pop().trim();
+   if(t.includes(',')&&!/ City$/i.test(tail)&&[...Object.values(PROVINCES),...Object.values(CITIES)].some(x=>norm(x.en)===norm(tail)))bad.push('请从「地址 1」中移除单独填写的省市信息。');
+   if(/^[a-z0-9 ,.#()&'/-]+$/i.test(t)&&/[a-z]/i.test(t))ok.push('地址字符格式正确。');
+   if(num)ok.push('识别到门牌号 '+num.toUpperCase()+'，请与执照核对。');
+   else if(registered)ok.push('已由您确认完成无门牌号登记。');
+   if(/\b[a-z'-]+\s+(district|town|township|county|new area|sub-?district)\b/i.test(t))ok.push('已识别区或乡镇。');
+   if(bad.some(m=>/非英文|连写|翻译/.test(m)))help=true;
+ }
  }
  if(proposal===t)proposal='';
  return {ok,bad:[...new Set(bad)],proposal,help}
@@ -1900,12 +1871,12 @@ function note(parent,cls,txt){let el=document.createElement('div');el.className=
 function refresh(k){
  let text=val(k),a=inspect(k,text,$('registered').checked),box=$(k+'Check');
  box.replaceChildren();$(k).setAttribute('aria-invalid',String(!!a.bad.length));checked[k]=text;
- if(k==='street')$('register').hidden=empty(text)||!!doorNumber(englishStreet(text))||!!saved.street?.num;
+ if(k==='street')$('register').hidden=empty(text.trim())||han(text)||!!doorNumber(text);
  if(!a.bad.length&&!a.ok.length)note(box,'good',k==='company'?'名称格式通过。':'地址 1 格式通过。');
  for(let m of a.bad)note(box,'bad',m);
  if(a.ok.length)note(box,'good',(a.bad.length?'':(k==='company'?'名称格式通过。':'地址 1 格式通过。'))+a.ok.join(' '));
- if(a.help)helpWithName(box);
- if(a.proposal){
+ if(a.help)translationHelp(box,k);
+ if(k==='company'&&a.proposal){
  const card=document.createElement('div'),tag=document.createElement('strong'),p=document.createElement('p'),b=document.createElement('button');
  card.className='proposal';tag.textContent=han(text)?'建议译文 · 请对照执照核实':'建议写法';p.textContent=a.proposal;b.type='button';b.textContent=han(text)?'采用译文':'采用建议';
  b.onclick=()=>{
