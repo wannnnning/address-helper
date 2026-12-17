@@ -1,160 +1,47 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>制造商地址检查助手（中→英）</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>制造商地址自查助手</title>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #f5f7fa;
-    color: #222;
-    margin: 0;
-    padding: 20px;
-    line-height: 1.6;
-  }
-  .wrap { max-width: 760px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 10px 0 6px; }
-  .sub { color: #666; font-size: 14px; margin-bottom: 20px; }
-  .card {
-    background: #fff;
-    border-radius: 10px;
-    padding: 18px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    margin-bottom: 16px;
-  }
-  textarea {
-    width: 100%;
-    min-height: 110px;
-    padding: 12px;
-    border: 1px solid #d9dde3;
-    border-radius: 8px;
-    font-size: 15px;
-    resize: vertical;
-    font-family: inherit;
-  }
-  textarea:focus { outline: none; border-color: #3b82f6; }
-  button {
-    background: #3b82f6;
-    color: #fff;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-size: 15px;
-    cursor: pointer;
-    font-weight: 500;
-  }
-  button:hover { background: #2563eb; }
-  button.secondary { background: #e5e7eb; color: #333; }
-  button.secondary:hover { background: #d1d5db; }
-  button.big {
-    width: 100%;
-    padding: 14px;
-    font-size: 16px;
-    background: #10b981;
-  }
-  button.big:hover { background: #059669; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #eee; vertical-align: top; }
-  th { background: #f9fafb; font-weight: 500; color: #555; }
-  .status-ok { color: #10b981; font-weight: 600; }
-  .status-warn { color: #f59e0b; font-weight: 600; }
-  .status-err { color: #ef4444; font-weight: 600; }
-  .fix-row { background: #fff7ed; }
-  .edit-row { background: #f9fafb; }
-  .edit-row .fix-input { border-color: #d9dde3; }
-  .edit-row .fix-tip { color: #6b7280; }
-  .fix-row td { padding-top: 4px; }
-  .fix-input {
-    width: 100%;
-    padding: 6px 8px;
-    border: 1px solid #fdba74;
-    border-radius: 6px;
-    font-size: 14px;
-    margin-top: 4px;
-  }
-  .fix-tip { color: #9a3412; font-size: 12px; margin-top: 4px; }
-  .final-card {
-    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
-    border: 1px solid #10b981;
-    border-radius: 10px;
-    padding: 18px;
-    margin-top: 16px;
-  }
-  .final-card h3 { margin: 0 0 10px; color: #065f46; }
-  .final-text {
-    background: #fff;
-    padding: 12px;
-    border-radius: 6px;
-    font-family: Menlo, Consolas, monospace;
-    font-size: 14px;
-    white-space: pre-wrap;
-    word-break: break-word;
-    margin-bottom: 12px;
-  }
-  .tip {
-    background: #eff6ff;
-    border-left: 3px solid #3b82f6;
-    padding: 10px 14px;
-    font-size: 13px;
-    color: #1e40af;
-    border-radius: 4px;
-    margin-top: 10px;
-  }
-  .toast {
-    position: fixed;
-    top: 24px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #065f46;
-    color: #fff;
-    padding: 10px 20px;
-    border-radius: 24px;
-    font-size: 14px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    opacity: 0;
-    transition: opacity 0.3s;
-    pointer-events: none;
-    z-index: 999;
-  }
-  .toast.show { opacity: 1; }
-  .footer { text-align: center; color: #999; font-size: 12px; margin-top: 24px; }
-  .example {
-    color: #666;
-    font-size: 13px;
-    background: #f9fafb;
-    padding: 8px 10px;
-    border-radius: 6px;
-    margin-top: 8px;
-  }
-  .label-cn { color: #333; font-weight: 500; }
-  .label-en { color: #666; font-size: 12px; display: block; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <h1>🏭 制造商地址检查助手</h1>
-  <div class="sub">把您现有的制造商名称和地址粘到下面，系统会自动检查有没有缺项，并翻译成英文方便填到平台后台。全程本地处理，不上传任何数据。</div>
-
-  <div class="card">
-    <div class="label-cn">请输入制造商名称和完整地址（中文、英文、拼音混杂都可以）：</div>
-    <div class="example">示例：深圳美丽制造有限公司，广东省深圳市南山区科苑路88号A栋502室，邮编518057</div>
-    <textarea id="input" placeholder="例如：深圳美丽制造有限公司&#10;广东省深圳市南山区科苑路88号A栋502室&#10;邮编：518057"></textarea>
-    <div style="margin-top: 12px;">
-      <button id="checkBtn">开始检查</button>
-      <button class="secondary" id="clearBtn">清空</button>
-    </div>
-  </div>
-
-  <div id="resultArea"></div>
-</div>
-
-<div class="toast" id="toast">已复制到剪贴板</div>
-
+*{box-sizing:border-box}body{margin:0;color:#17282e;background:#f5f7f8;font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif}
+header{background:#fff;border-bottom:1px solid #e1e7ea}nav,main{width:min(828px,92%);margin:auto}nav,.row,.label,.actions,.line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+nav{min-height:68px}h1,h2,p{margin:0}h1{font-size:19px;display:flex;align-items:center;gap:10px}svg{background:#007770;padding:6px;border-radius:10px;flex-shrink:0}small,.muted,footer{color:#627179;font-size:13px}main{padding:22px 0 45px}article,aside{background:white;border:1px solid #dee6e9;border-radius:16px;padding:23px 28px;box-shadow:0 3px 10px #173c4604}aside{margin-bottom:16px}h2{font-size:18px}button,a,textarea{font:inherit}button,a{cursor:pointer;font-weight:600;transition:background .15s}button{background:white;color:#293b44;border:1px solid #bfccd1;padding:8px 15px;border-radius:8px;white-space:nowrap}button:hover{background:#eef3f5;border-color:#839ba3}button:active{transform:translateY(1px)}a{color:#175abb;text-decoration:underline;text-underline-offset:4px;display:inline-block}a:hover{color:#0a3688;background:#eaf1ff}a:after{content:" ↗";display:inline-block;margin-left:4px}
+.primary{background:#007770;border-color:#007770;color:#fff;padding:11px 24px}.primary:hover{background:#005c56}.minor{font-size:13px;padding:5px 11px}.minor:after{content:" ＋"}.minor[aria-expanded=true]:after{content:" −"}
+.routes{display:grid;grid-template-columns:auto 1fr;gap:5px 17px;margin:12px 0;color:#465861;font-size:13px}.routes b{color:#233641}
+.start{border-top:1px solid #e8edef;padding-top:11px}.start p{color:#52626b;font-size:13px}
+.label{margin:0 0 9px}label{font-size:17px;font-weight:650}.index{font-size:13px;display:inline-grid;place-items:center;background:#e3f4f1;color:#006761;width:26px;height:26px;border-radius:8px;margin-right:9px}.field+.field{border-top:1px solid #e8edef;margin-top:19px;padding-top:22px}
+textarea{display:block;resize:vertical;width:100%;padding:13px 15px;border-radius:10px;border:1px solid #b4c3ca;color:#182c33;font-size:15px;background:#fff;min-height:64px}textarea::placeholder{color:#829199}textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #b4e6de;outline-offset:2px}textarea:focus{border-color:#007770}textarea[aria-invalid=true]{border-color:#c94438;background:#fffafa}.line{margin-top:6px;font-size:12px;color:#63747c}.line span:last-child{white-space:nowrap}
+.example{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#f3f6f8;padding:15px;border-radius:10px;margin-bottom:12px;overflow-wrap:anywhere;font-size:13px}.example b{display:block;font-weight:550}.example p{color:#586871;margin-top:7px}.example .firm{margin-top:8px}.eg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.eg div{background:white;padding:7px 10px;border-radius:5px}.eg div:nth-child(4){grid-column:span 2}
+.good,.bad{margin-top:7px;display:flex;gap:8px;align-items:baseline;font-size:13px}.good{color:#057263}.bad{color:#ad3629}.good:before,.bad:before{display:inline-grid;place-items:center;font:bold 12px/1 sans-serif;width:17px;height:17px;border-radius:50%;flex-shrink:0}.good:before{content:"✓";background:#def3ed}.bad:before{content:"!";background:#ffe7e3}
+.proposal,.notice,#result{padding:15px 17px;margin-top:12px;background:#f2f7fa;border-radius:10px}.proposal p{font-size:15px;overflow-wrap:anywhere;margin:5px 0 12px}.proposal button,.copy{background:white;border-color:#007770;color:#006c66}.proposal button:hover,.copy:hover{background:#dcf4ef}.notice{background:#fff7e6}.notice label{font-size:13px;display:flex;align-items:baseline;gap:7px;font-weight:400}.notice a{margin:6px 0}.notice input{accent-color:#007770}
+.actions{margin-top:22px;border-top:1px solid #e5eaec;padding-top:19px}.actions div{display:flex;gap:10px}.actions span{font-size:13px;color:#52626b}#result{background:#eaf7f4}#result h2{font-size:16px;color:#006258}#result .row{justify-content:flex-start;margin:10px 0;flex-wrap:wrap}footer{margin:16px auto;text-align:center}#result:focus{outline:none}[hidden]{display:none!important}
+@media(max-width:610px){aside,article{padding:17px}nav small{display:none}.routes{grid-template-columns:1fr;gap:4px}.routes b{margin-top:4px}.start,.actions{align-items:flex-start;flex-direction:column}.actions div{width:100%}.actions .primary{flex:1;padding:10px}.eg{grid-template-columns:1fr 1fr}.eg div:nth-child(4){grid-column:1/-1}.label{gap:4px}label{font-size:16px}.minor{padding:5px 8px}.line{align-items:flex-start}.proposal{padding:12px}.proposal .row{flex-wrap:wrap}}
+.helpName{background:#f3f7fb;border:1px solid #dbe6ee;border-radius:10px;padding:15px 17px;margin-top:13px}.helpName p{font-size:13px;color:#465865;margin:4px 0 10px}.helpName div{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.helpName button{color:#006c66;border-color:#007770}.helpName small{display:block;margin-top:9px;font-size:12px}.bad{overflow-wrap:anywhere}
+</style></head><body>
+<header><nav><h1><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="white" stroke-width="1.8"><path d="M20 10Q20 15 12 22Q4 15 4 10a8 8 0 1 1 16 0Z"/><path d="m8 10 3 3 5-6"/></svg>制造商地址自查助手</h1><small>仅在本机检查，不会自动提交</small></nav></header>
+<main><aside><h2>先在商家中心找到制造商信息</h2>
+<div class="routes"><b>修改已有信息</b><span>商家中心 → 合规中心 → 合规资质 → 制造商信息 → 更新</span><b>补充制造商信息</b><span>商家中心 → 合规中心 → 合规资质 → 制造商信息 → 管理商品 → 绑定商品</span></div>
+<div class="row start"><p>保留后台页面，查询需要修改的商品，确认对应的制造商后回到这里。</p><a style="flex:none" href="https://bytedance.my.larkoffice.com/share/base/query/shrmylZfu87IZzD5KpQDxp7608f" target="_blank" rel="noopener noreferrer">查询需修改的商品</a></div></aside>
+<article><form id="form" novalidate autocomplete="off">
+<section class="field"><div class="label"><label for="company"><span class="index">1</span>制造商名称</label><button type="button" class="minor" aria-controls="nameSample" aria-expanded="false">查看正确示例</button></div>
+<div class="example" id="nameSample" hidden><strong>名称示例 · 仅供参考，请勿照抄</strong><div class="firm"><small>有限公司 · 地名、字号、行业和企业类型分开写</small><b>SHENZHEN YUNDUO APPAREL CO., LTD.</b></div>
+<div class="firm"><small>个体工商户 · 保留执照中的主体类型</small><b>YIWU XINGHE ACCESSORIES FACTORY (INDIVIDUAL BUSINESS)</b></div>
+<p>请按执照选择企业后缀。工厂可用 FACTORY，工作室可用 STUDIO。请勿把经营场所填入名称。</p></div>
+<textarea rows="2" id="company" aria-describedby="companyHelp companyCheck" placeholder="输入您准备提交的制造商全称，支持中文或英文"></textarea>
+<div class="line"><span id="companyHelp">请保留完整企业类型，包括括号里的「个体工商户」。</span><span id="companyCount">0 / 255</span></div>
+<div id="companyCheck" aria-live="polite"></div></section>
+<section class="field"><div class="label"><label for="street"><span class="index">2</span>当前经营场所</label><button type="button" class="minor" aria-controls="sample" aria-expanded="false">查看正确示例</button></div>
+<div class="example" id="sample" hidden><strong>后台地址示例 · 仅供参考，请勿照抄</strong><div class="eg"><div><small>国家 / 地区</small><b>CN（中国）</b></div><div><small>省</small><b>Guangdong</b></div><div><small>市</small><b>Shenzhen</b></div><div><small>地址 1</small><b>Room 502, Building A, No. 88 Kexue Road, Nanshan District</b></div><div><small>邮政编码</small><b>518057</b></div></div>
+<p>地址 1 按房间、楼栋、门牌、街道、区或乡镇的顺序写。只写执照上实际有的信息。</p></div>
+<textarea rows="3" id="street" aria-describedby="streetHelp streetCheck" placeholder="输入营业执照上的经营场所，或粘贴后台「地址 1」，支持中文或英文"></textarea>
+<div class="line"><span id="streetHelp">对应后台「地址 1」。核对街道、区或乡镇，以及执照上实际有的门牌和楼栋。</span><span id="streetCount">0 / 500</span></div>
+<div id="streetCheck" aria-live="polite"></div>
+<div id="register" class="notice" hidden><strong>营业执照上确实没有门牌号？</strong><p>请保留实际楼栋和房间信息，无需自行编造号码。完成登记后回到此页确认。</p><a href="https://bytedance.my.larkoffice.com/share/base/form/shrmyZLIfAzzbAkH2PAxeMuV2Ge" target="_blank" rel="noopener noreferrer">前往飞书登记无门牌号</a>
+<label><input type="checkbox" id="registered">我已核实执照无门牌号，并已提交登记</label><small>此处由您确认，本页无法查询登记结果。</small></div>
+</section>
+<div class="actions"><span id="status" role="status">检查后会逐项说明，原文不会自动改写。</span><div><button id="clear" type="button">清空</button><button class="primary" id="run">检查名称和地址</button></div></div>
+</form><div id="result" tabindex="-1" hidden><h2>两项格式均已通过</h2><p>请与营业执照核对后，分别粘贴到后台的「名称」和「地址 1」。</p>
+<div class="row"><button class="copy" id="copyCompany">复制名称</button><button class="copy" id="copyStreet">复制地址 1</button></div>
+<p>请在后台另行核对国家／地区、省、市和邮编。修改已有信息请点击「确定」保存，补充信息请确认已绑定对应商品。</p></div></article>
+<footer>仅检查常见格式，不能验证执照真实性。企业字号和地名的读音请自行核对。</footer></main>
 <script>
-/* ========== 1. 行政区划词典（省 + 主要地级市 + 市辖区精选） ========== */
-/* 覆盖 31 个省/直辖市 + 300+ 常见地级市/区县，精简版 */
 
 const PROVINCES = {
   "北京": {en: "Beijing", type: "municipality"},
@@ -486,6 +373,7 @@ const DISTRICTS = {
  * 标准英文后缀：CO., LTD. / I/E CO., LTD. / INDUSTRY CO., LTD. /
  *              FACTORY / INDUSTRY / MANUFACTURING / STUDIO
  */
+DISTRICTS['潮阳区']={en:'Chaoyang District',city:'汕头市'};
 const COMPANY_SUFFIX = [
   ["进出口有限公司", "I/E CO., LTD."],
   ["实业有限公司",   "INDUSTRY CO., LTD."],
@@ -500,8 +388,9 @@ const COMPANY_SUFFIX = [
   ["实业",           "INDUSTRY"],
   ["工作室",         "STUDIO"],
   ["商行",           "TRADING FIRM"],
+  ["店铺","STORE"],
   ["商店",           "STORE"],
-  ["经营部",         "BUSINESS DEPARTMENT"],
+  ["店","STORE"],["经营部",         "BUSINESS DEPARTMENT"],
   ["集团",           "GROUP"],
   ["(集团)",         "(GROUP)"],
   ["（集团）",       "(GROUP)"],
@@ -571,6 +460,7 @@ function normalizeIndividualSuffix(text) {
 }
 
 const INDUSTRY_WORDS = [
+  ["针织","KNITWEAR"],
   // ===== 复合词(必须放前,但排序会按长度自动置顶) =====
   ["电子商务", "E-commerce"],
   ["跨境电商", "Cross-border E-commerce"],
@@ -1249,7 +1139,7 @@ function pinyinize(str) {
 /** 智能翻译一段文本：先尝试词典替换，剩余汉字做拼音兜底 */
 function smartTranslate(str, dictList) {
   if (!str) return "";
-  const MARK = "";
+  const MARK = "\u0001";
   let s = str;
   const sorted = [...dictList].sort((a,b) => b[0].length - a[0].length);
   for (const [cn, en] of sorted) {
@@ -1339,12 +1229,17 @@ function translateCompany(name) {
   const { body: coreNoInd, suffix: indSuffix } = normalizeIndividualSuffix(core);
   core = coreNoInd;
 
-  // 2. 剥离混在名字里的省/市/区/县/街道/镇（这些是地址,不能进公司名）
-  core = core.replace(/[\s,，]*([一-龥]+?(省|市|区|县|镇|街道|街|路))/g, " ")
-             .replace(/\b([A-Z][a-z]+)\s+(Province|City|District|County|Town|Street|Road|Sub-district)\b/g, " ")
-             .replace(/\s+/g, " ").trim();
-  core = core.replace(/,\s*$/g, "").trim();
 
+  let geo=[];
+  for(let dict of [PROVINCES,CITIES,DISTRICTS]){
+    let part=Object.keys(dict).filter(k=>/[省市区县]$/.test(k)&&core.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
+    if(!part&&dict===CITIES){
+      let city=Object.keys(dict).find(k=>k.endsWith('市')&&core.startsWith(k.slice(0,-1))&&core.length>k.length+2);
+      if(city){geo.push(dict[city].en);core=core.slice(city.length-1)}
+    }
+    if(part){geo.push(dict[part].en);core=core.slice(part.length)}
+  }
+  core=core.replace(/^义乌市/,'Yiwu ').replace(/^汕头市/,'Shantou ');
   // 3. 匹配中文公司后缀
   let suffixEn = "";
   for (const [cn, en] of COMPANY_SUFFIX) {
@@ -1383,7 +1278,7 @@ function translateCompany(name) {
 
   // 6. 拼接 + 全大写
   //    顺序：主体 + 公司性质后缀 + （个体工商户/独资企业后缀）
-  let combined = translatedCore;
+  let combined = [...geo,translatedCore].join(" ");
   if (suffixEn) combined += " " + suffixEn;
   if (indSuffix) combined += " (" + indSuffix + ")";
   return combined.replace(/\s+/g, " ").trim().toUpperCase();
@@ -1392,7 +1287,7 @@ function translateCompany(name) {
 /** 公司名核心部分的智能翻译：行业词替换 + 保留 &/. 的拼音兜底 */
 function smartTranslateCompany(str) {
   if (!str) return "";
-  const MARK = "";
+  const MARK = "\u0001";
   let s = str;
   const sorted = [...INDUSTRY_WORDS].sort((a,b) => b[0].length - a[0].length);
   for (const [cn, en] of sorted) {
@@ -1776,393 +1671,298 @@ function parseAddress(raw) {
 
 
 /** 格式完整性检查：只检查原始详细地址，翻译不能补出缺失的门牌。 */
-function validateStreet(value) {
-  const s = normalizeStreet(value).trim();
-  if (s.length < 3) return {ok: false, message: "太简略，请补充路名和门牌号"};
-  if (/(?:无|没有|暂无|不详|待定).{0,4}(?:门牌|号)|(?:订单|电话|手机|联系|邮编|postal|phone|order)\s*[:：]?\s*[0-9]|[0-9]{7,}/i.test(s)) {
-    return {ok:false, message:"含无门牌说明或非地址号码，请核实门牌号"};
-  }
-  const road = /(?:路|大道|大街|巷|弄|街(?!道))|\b(?:road|rd\.?|street|st\.?|avenue|ave\.?|lane|ln\.?)\b/i;
-  const place = /(?:村|园区|工业园|产业园|科技园|小区|大厦|广场)|\b(?:village|industrial\s+park|technology\s+park|residential\s+community)\b/i;
-  // 号楼、栋、室、邮编均不能代替门牌号。
-  const cnNumber = /[0-9零〇一二三四五六七八九十百千万两]+(?:[-－之][0-9零〇一二三四五六七八九十百千万两]+)*[A-Za-z]?\s*号(?!\s*(?:楼|栋|幢|座|房|室))/;
-  const enNumber = /\b(?:no\.?|number)\s*[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?(?![A-Za-z0-9])/i;
-  // 英文常见顺序：88 Keyuan Road / Keyuan Road 88。
-  const enRoadNumber = /(?:^|[,;\n])\s*[0-9]{1,5}[A-Za-z]?(?:[-/][0-9]{1,5}[A-Za-z]?)?\s+(?:[A-Za-z][A-Za-z'’-]*\s+){1,8}(?:Road|Rd|Street|St|Avenue|Ave|Lane|Ln)\b|\b(?:Road|Rd|Street|St|Avenue|Ave|Lane|Ln)\.?\s+[0-9]{1,5}[A-Za-z]?(?![A-Za-z0-9])/i;
-  if (!road.test(s) && !place.test(s)) return {ok: false, message: "缺少路名或具体村/园区名称"};
-  if (!cnNumber.test(s) && !enNumber.test(s) && !enRoadNumber.test(s)) {
-    return {ok: false, message: "缺少门牌号，请补充如88号 / No.88"};
-  }
-  return {ok: true, message: ""};
+const $=k=>document.getElementById(k);
+const val=k=>$(k).value.trim().replace(/\s+/g,' '),norm=v=>v.toLowerCase().replace(/ (province|city)$/,'');
+function doorNumber(s){
+const candidate=s.replace(/\b(?:building|block|room|floor|unit|tower|apt|suite|flat|warehouse|workshop|factory)\s*(?:no\.?|number|#)\s*\d+[a-z]?/ig,' ');
+const found=/(?:\bno\.?\s*|#\s*|\bnumber\s+)(?!0+\b)(\d{1,5}[a-z]?(?:[-/]\d+)?)\b|(?:^|,)\s*(?!0+\b)(\d{1,5}[a-z]?(?:[-/]\d+)?)\s+(?:[a-z'-]+\s+){1,6}(?:road|street|lane|avenue|alley|boulevard|drive|way)\b/i.exec(candidate);
+return found?(found[1]||found[2]).toLowerCase():''
 }
 
-const RULES = [
-  {key: "company", cn: "制造商名称", en: "Manufacturer Name", required: true, placeholder: "例如：深圳美丽制造有限公司"},
-  {key: "country", cn: "国家", en: "Country", required: true, fixed: "China"},
-  {key: "province", cn: "省/直辖市", en: "Province", required: true, placeholder: "例如：广东省"},
-  {key: "city", cn: "城市", en: "City", required: true, placeholder: "例如：深圳市"},
-  {key: "district", cn: "区/县", en: "District", required: false, placeholder: "例如：龙华区"},
-  {key: "street", cn: "详细地址（街道/门牌）", en: "Street Address", required: true, placeholder: "必须包含路名+门牌号，例如：科苑路88号A栋502室"},
-  {key: "postalCode", cn: "邮政编码", en: "Postal Code", required: true, placeholder: "6 位数字，如 518110"},
-];
+function isSample(t){
+const key=t.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/number|no/g,'');
+return ['room502','buildinga','88kexueroad','nanshandistrict'].every(v=>key.includes(v))
+}
+function validate(s,d,registered){
+let e={};
+let reasons=[];
+const num=doorNumber(s);
+if(/\b(?:NULL|undefined)\b/i.test(s))reasons.push('请删除空值标记并补齐真实信息。');
+if(!s)reasons.push('请填写详细地址。');
+else if(/[^a-z0-9 ,.#()&'/-]/i.test(s))reasons.push('请将中文完整翻译为英文，并使用英文标点。');
+else{
+if(s.length>500)reasons.push('地址 1 不能超过 500 个字符。');
+if(!/\b[a-z0-9'-]+\s+(road|street|lane|avenue|boulevard|alley|drive|way|highway|village|park|square|plaza|zone|garden|market|community|estate|path|hutong)\b/i.test(s))reasons.push('未识别到街道、村或园区，请写全名称并用空格分词。');
+if(!/\b[a-z'-]+\s+(district|town|township|county|new area|sub-?district)\b/i.test(s))reasons.push('请补齐区或乡镇的英文全称。');
+if(/\b(\w{3,})\s*town\b.*\b\1\s*town\b/i.test(s))reasons.push('乡镇重复，请只保留一次，并在 Town 前留空格。');
+if(/\b(?:CN|China)\b|\b\d{6}\b/i.test(s))reasons.push('请只保留经营场所的详细地址。');
+if(!num&&d!=='none')reasons.push('未识别到门牌号。有门牌请在街道前写 No. 加实际号码，确实没有请在下方登记。');
+}
+if(/[a-z]{16,}|[a-z]{3,}(?:road|lane|street|district|town)\b/i.test(s)&&!/(?:downtown|chinatown|newtown|broad|midtown|georgetown)\b/i.test(s))reasons.push('疑似拼音连写，请将地名和 Road、District 等词分开。');
+if(s&&/[^a-z0-9 ,.#()&'/-]/i.test(s)&&!num&&d!=='none')reasons.push('请对照执照核实门牌号和楼栋号。');
+if(isSample(s))reasons.push('地址与教学示例相同，请使用您自己的营业执照地址。');
+if(reasons.length)e.street=reasons.join('\n');
+if(!d)e.door='请根据营业执照选择是否有门牌号。';
+else if(d==='none'&&num)e.door='地址中已识别到门牌号，请核对选项和地址。';
+else if(d==='none'&&!registered)e.door='请先登记，返回后勾选确认。';
 
-let currentData = null;
-
-function escapeHtml(s) {
-  return String(s||"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+return e}
+function nameErrors(n){
+let e={};
+if(n.length>255||!/^[a-z0-9 .,'()&/-]+$/i.test(n)||!/[a-z]{2}/i.test(n)||!/\s(?:co\.?,?\s*ltd\.?|corp\.?\s*ltd\.?|limited|factory|industry|manufacturing|studio|trading firm|store|group|business department|\(sole proprietorship enterprise\)|sole proprietorship enterprise|individual business|individual industrial and commercial household|ind\.? bus\.?|\(individual business\)|\(individual industrial and commercial household\))$/i.test(n))e.company='请核对完整英文名称和企业后缀，如 CO., LTD.、FACTORY 或 Individual Business，限 255 字符。';
+if(!/[a-z]{2}/i.test(n.replace(/\(?(?:individual industrial and commercial household|individual business|sole proprietorship enterprise)\)?$/i,'').replace(/(?:co\.?,?\s*ltd\.?|factory|studio|manufacturing|group)$/i,'')))e.company='请补充企业字号，不能只填写企业类型。';
+if(/^(?:room|building|unit|no\.?)\s*\d/i.test(n)||/^(?:test|xxx+|n\/a|unknown)\s/i.test(n)&&/^(?:test|xxx+|n\/a|unknown)\s+(?:co\.?,?\s*ltd\.?|factory)$/i.test(n))e.company='请按执照填写真实企业全称，不能使用地址或占位符。';
+return e.company}
+function nameDraft(v){
+v=v.normalize('NFKC').replace(/^(?:制造商名称|企业名称|名称)\s*:\s*/,'').replace(/个人独资企业/g,'独资企业').trim();
+if(!v)return '';
+if(!/\p{Script=Han}/u.test(v)&&!normalizeIndividualSuffix(v).suffix)return v;
+return translateCompany(v)
+}
+function addressDraft(raw){
+raw=raw.normalize('NFKC').trim().replace(/^(?:地址|经营场所|住所|注册地址)\s*:?\s*/,'');
+const a=parseAddress(raw);
+let street=a.street||'',district=a.districtEn||'',areas=[],pieces=[];
+let origin=raw.replace(/^(中国|中华人民共和国)\s*/,'').replace(/(?:邮政编码|邮编)?\s*:?\s*\b\d{6}\b(?!号|室)/g,'').replace(/[ ,，。;；]/g,'');
+for(const dict of [PROVINCES,CITIES]){
+  const key=Object.keys(dict).filter(k=>origin.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
+  if(key){origin=origin.slice(key.length);if(dict===CITIES)a.cityEn=dict[key].en;else a.provinceEn=dict[key].en}
+}
+if(/[\u4e00-\u9fff]/.test(raw)&&origin){
+ street=origin;district='';
+ const second=Object.keys(CITIES).find(k=>street.startsWith(k)&&k.endsWith('市'));
+ if(second){if(CITIES[second].en!==a.cityEn)areas.push(CITIES[second].en+' City');street=street.slice(second.length)}
+ const dk=Object.keys(DISTRICTS).filter(k=>street.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
+ if(dk){district=DISTRICTS[dk].en;street=street.slice(dk.length)}
+ else {
+ const d=street.match(/^([一-龥]{2,6}?)(区|县)(?=.)/);
+ if(d&&!/(园|开发|工业|小|社区|高新|保税)$/.test(d[1])){district=pinyinizeCompany(d[1])+(d[2]==='县'?' County':' District');street=street.slice(d[0].length)}
+ }
+}
+if(district)areas.unshift(district);
+const town=street.match(/^([一-龥]{1,9}?)(街道|乡|镇)(?=.)/);
+if(town&&!/[路巷号]/.test(town[1])){areas.unshift(pinyinizeCompany(town[1])+' '+({乡:'Township',镇:'Town',街道:'Sub-district'})[town[2]]);street=street.slice(town[0].length)}
+street=normalizeStreet(street).replace(/(\d+)号之([零〇一二三四五六七八九十百\d]+)/g,(_,n,b)=>n+'-'+normalizeStreet(b+'号'));
+let door='';
+let rest=street.replace(/([A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)*)(号楼|号栋|号房|室|栋|幢|座|楼|层|单元|号)/g,(full,n,k)=>{
+if(k==='号'){if(door)return full;door='No. '+n;return ' '}
+pieces.unshift(({号楼:'Building ',号栋:'Building ',号房:'Room ',室:'Room ',栋:'Building ',幢:'Building ',座:'Block ',楼:'Floor ',层:'Floor ',单元:'Unit '})[k]+n);return ' '}).trim();
+let base=translateStreet(rest).trim();
+return {province:a.provinceEn||'',city:a.cityEn||'',street:[...pieces,[door,base].filter(Boolean).join(' '),...areas].filter(Boolean).join(', '),zip:/\d{6}(?:号|室)/.test(raw)?'':a.postalCode||''}
 }
 
-function render() {
-  const area = document.getElementById("resultArea");
-  const d = currentData;
-  if (!d) { area.innerHTML = ""; return; }
-
-  // 字段表
-  let rows = "";
-  const fieldValues = {};
-  RULES.forEach(rule => {
-    let valueCn, valueEn, status, statusText;
-
-    if (rule.fixed) {
-      valueCn = "中国";
-      valueEn = rule.fixed;
-      status = "ok";
-      statusText = "✅";
-    } else if (rule.key === "company") {
-      valueCn = d.company;
-      valueEn = d.companyEn || (d.company ? translateCompany(d.company) : "");
-      const issues = (d.companyIssues || []);
-      // 以 ℹ️ 开头的是纯提示(已自动处理成功),不作为问题;其它才算问题
-      const realIssues = issues.filter(it => !it.startsWith("ℹ️"));
-      if (!valueCn) {
-        status = "err"; statusText = "❌ 未识别";
-      } else if (realIssues.length > 0) {
-        status = "warn"; statusText = "⚠️ 有问题";
-      } else {
-        status = "ok"; statusText = "✅";
-      }
-    } else if (rule.key === "province") {
-      valueCn = d.province; valueEn = d.provinceEn;
-      // 省必须是**词典里命中的真实省/直辖市**,随便输入"d"或拼音都不算合法
-      const hitProv = valueCn && PROVINCES[valueCn];
-      if (!valueCn) { status = "err"; statusText = "❌ 未识别"; }
-      else if (!hitProv) { status = "err"; statusText = "❌ 不是合法的省/直辖市"; }
-      else { status = "ok"; statusText = "✅"; }
-    } else if (rule.key === "city") {
-      valueCn = d.city; valueEn = d.cityEn;
-      // 城市必须命中词典里的真实地级市/直辖市
-      const hitCity = valueCn && CITIES[valueCn];
-      if (!valueCn) { status = "err"; statusText = "❌ 未识别"; }
-      else if (!hitCity) { status = "err"; statusText = "❌ 不是合法的城市"; }
-      else { status = "ok"; statusText = "✅"; }
-    } else if (rule.key === "district") {
-      valueCn = d.district; valueEn = d.districtEn;
-      // 区县:接受"命中词典"或"至少含'区/县/新区/开发区'字眼"
-      const hasDistWord = valueCn && (/[区县]/.test(valueCn) || /新区|开发区|District|County|New\s+Area/i.test(valueCn));
-      if (!valueCn) { status = "warn"; statusText = "⚠️ 建议补充"; }
-      else if (!hasDistWord) { status = "err"; statusText = "❌ 请填完整，如「龙华区」「平阳县」"; }
-      else { status = "ok"; statusText = "✅"; }
-    } else if (rule.key === "street") {
-      valueCn = d.street; valueEn = d.streetEn;
-      const streetCheck = validateStreet(valueCn);
-      status = streetCheck.ok ? "ok" : "err";
-      statusText = streetCheck.ok ? "✅" : "❌ " + streetCheck.message;
-    } else if (rule.key === "postalCode") {
-      valueCn = d.postalCode; valueEn = d.postalCode;
-      if (!valueCn) {
-        status = "err";
-        statusText = "❌ 未填写";
-      } else if ((!/^[1-9]\d{5}$/.test(valueCn) || /^(\d)\1{5}$/.test(valueCn))) {
-        status = "err"; statusText = "❌ 请填有效的六位邮编（不能为全零或重复占位值）";
-      } else { status = "ok"; statusText = "✅"; }
-    }
-
-    fieldValues[rule.key] = {cn: valueCn, en: valueEn, status};
-
-    const statusClass = {ok:"status-ok", warn:"status-warn", err:"status-err"}[status];
-    rows += `<tr>
-      <td><span class="label-cn">${rule.cn}</span><span class="label-en">${rule.en}</span></td>
-      <td>${escapeHtml(valueCn||"—")}</td>
-      <td>${escapeHtml(valueEn||"—")}</td>
-      <td class="${statusClass}">${statusText}</td>
-    </tr>`;
-
-    // 公司字段:即使 ✅ 也可能有 ℹ️ 自动处理提示,单独插一行说明(不显示输入框)
-    if (rule.key === "company" && status === "ok" && (d.companyIssues || []).length) {
-      const infoIssues = (d.companyIssues || []).filter(it => it.startsWith("ℹ️"));
-      if (infoIssues.length) {
-        rows += `<tr class="info-row"><td colspan="4">
-          <div style="background:#e0f2fe;border-left:3px solid #0284c7;padding:8px 12px;border-radius:4px;color:#075985;font-size:13px;">
-            ${infoIssues.map(escapeHtml).join("<br>")}
-          </div>
-        </td></tr>`;
-      }
-    }
-
-    // 所有非 fixed 字段都允许商家修改(即使 ✅ 也可能需要改,比如公司名所在省和实际工厂所在省不同)
-    if (!rule.fixed) {
-      let tipText = "";
-      let label = "修改「" + rule.cn + "」：";
-      if (status === "err" || status === "warn") label = "请补充 / 修正「" + rule.cn + "」：";
-
-      if (rule.key === "postalCode") {
-        const h = d._postalHint;
-        if (h && h.postal) {
-          const prov = (h.province || "").replace(/(省|市|自治区)$/, s => s);
-          const city = (h.city || "").replace(/市$/, "市");
-          tipText = `可在快递单、营业执照或问物业确认（可参考${prov ? prov : ""}${city ? city : ""}邮编：${h.postal}）`;
-        } else {
-          tipText = "可在快递单、营业执照或问物业确认";
-        }
-      }
-      else if (rule.key === "street") tipText = "必须同时包含路名（或具体村/园区名称）和门牌号，如「科苑路88号」或「No.88 Keyuan Road」。仅路名、楼栋房号或邮编不能通过；无正式门牌号请先核实，不要编造。";
-      else if (rule.key === "company") {
-        const realIssues = (d.companyIssues || []).filter(it => !it.startsWith("ℹ️"));
-        if (realIssues.length) {
-          tipText = "检测到以下问题：<br>• " + realIssues.map(escapeHtml).join("<br>• ") +
-                    "<br>请填入「<b>营业执照上的公司全称（中文）</b>」，系统会按平台规则生成标准英文名。";
-        } else {
-          tipText = "如需调整请在下方修改并点击「更新检查」";
-        }
-      }
-      else {
-        // province / city / district
-        if (status === "ok") {
-          tipText = "如实际地址与此不同，请直接修改为真实所在地";
-        } else {
-          tipText = "请填写完整中文名称（如「广东省」「深圳市」「龙华区」），系统会自动翻译";
-        }
-      }
-
-      const rowClass = (status === "err" || status === "warn") ? "fix-row" : "edit-row";
-      rows += `<tr class="${rowClass}"><td colspan="4">
-        <div class="label-cn">${label}</div>
-        <input class="fix-input" data-key="${rule.key}" placeholder="${rule.placeholder}" value="${escapeHtml(valueCn||"")}">
-        <div class="fix-tip">${tipText}</div>
-      </td></tr>`;
-    }
-  });
-
-  const locationIssues = [];
-  if (d.city && CITIES[d.city] && d.province !== CITIES[d.city].province) locationIssues.push("省与城市不匹配，请核实实际所在地");
-  if (d.district && DISTRICTS[d.district] && DISTRICTS[d.district].city && DISTRICTS[d.district].city !== d.city) locationIssues.push("区县与城市不匹配，请核实实际所在地");
-  if (d.district && (!DISTRICTS[d.district] || !DISTRICTS[d.district].city)) locationIssues.push("区县归属未能核验，请核实并使用词典支持的完整区县名；当前不能自动放行");
-  if (d._provinceConflict) locationIssues.push("原始地址包含多个不同省份，请核实后重新输入");
-  const allOk = locationIssues.length === 0 && Object.values(fieldValues).every(v => v.status === "ok");
-
-  let finalBlock = "";
-  if (allOk) {
-    const finalText = buildFinalText(fieldValues);
-    finalBlock = `<div class="final-card">
-      <h3>✅ 必填字段格式检查通过，请核对实际地址后使用</h3>
-      <div class="final-text">${escapeHtml(finalText)}</div>
-      <button class="big" id="copyBtn">📋 复制英文地址到剪贴板</button>
-      <button id="updateBtn" class="secondary" style="margin-top:10px;width:100%;">🔄 修改后重新生成</button>
-      <div class="tip">如您修改了上方任意字段（例如公司注册地≠实际工厂地），点击上面的「🔄 修改后重新生成」按钮。</div>
-    </div>`;
-  } else {
-    finalBlock = `<div class="tip">⚠️ 还有字段未完成，请在上方红色/黄色提示的输入框中补齐，然后点击下面的"更新检查"按钮。</div>
-      <button id="updateBtn" style="margin-top:12px;">更新检查</button>`;
-  }
-
-  area.innerHTML = `<div class="card">
-    <h3 style="margin-top:0;">检查结果</h3>
-    <table>
-      <thead><tr><th style="width:28%">字段</th><th>您填写的</th><th>英文结果</th><th style="width:18%">状态</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    ${locationIssues.map(it => `<div class="status-err">❌ ${escapeHtml(it)}</div>`).join("")}
-    ${finalBlock}
-  </div>`;
-
-  // 事件绑定
-  if (allOk) {
-    document.getElementById("copyBtn").onclick = () => copyToClipboard(buildFinalText(fieldValues));
-    const upd = document.getElementById("updateBtn");
-    if (upd) upd.onclick = applyFixes;
-  } else {
-    document.getElementById("updateBtn").onclick = applyFixes;
-  }
+const empty=t=>!t||/^(null|undefined|n\/a|无|[-—]+)$/i.test(t);
+function glued(t){
+ return /[a-z]{16,}/i.test(t)||/\b(?:guangzhou|shenzhen|shanghai|dongguan|yiwu|shantou|hangzhou|beijing|jinjiang|quanzhou|ningbo|jinhua|foshan|suzhou|chengdu)[a-z]{2,}/i.test(t)||/[a-z]{2,}(?:youxiangongsi|fushiyouxiangongsi|dianzijingwu|gongchang|gongsi|shanghang|fuzhuang|maoyi|apparel|garment|factory|clothing|trading|coltd)\b/i.test(t)
+}
+function sampleName(t){
+ const k=t.toLowerCase().replace(/[^a-z]/g,'');
+ return k.includes('shenzhenyunduoapparel')||k.includes('yiwuxingheaccessoriesfactory')
+}
+function companyProblems(n){
+ if(empty(n))return ['请填写制造商完整名称，不能留空或使用 NULL。'];
+ let out=[];
+ if(sampleName(n))out.push('名称与教学示例相同，请按您自己的执照填写。');
+ if(n.length>255)out.push('英文名称不能超过 255 个字符。');
+ if(/\b(?:null|undefined)\b/i.test(n))out.push('名称里含有空值标记，请按执照补全。');
+ if(/[^a-z0-9 .,'()&/-]/i.test(n))out.push('请将中文或其他非英文字符改为英文或规范拼音，标点使用半角。');
+ if(glued(n))out.push('疑似连写，请在地名、字号、行业词和企业类型之间留空格。');
+ if(/(?:youxian(?:gongsi)?|gongsi|gongchang|shanghang|getigongshanghu)$/i.test(n))out.push('企业类型请使用标准英文后缀，不要直接写拼音。');
+ let problem=nameErrors(n);
+ if(problem&&/后缀/.test(problem))out.push(/(?:\bco\b|\blt[d]?\b|\bltd|\bcompany\b|\bindividual\b|\bfact[o]?r?\b|coltd)/i.test(n)?'英文后缀不完整或拼写不规范。请核对企业类型，有限公司写作 CO., LTD.。':'缺少或未识别企业后缀。请对照执照补齐，如 FACTORY、STUDIO 或 CO., LTD.。');
+ else if(problem)out.push(problem);
+ if(/\bco\.?\s*,?\s*ltd\.?$/i.test(n)&&! /\bCO\., LTD\.$/i.test(n))out.push('有限公司后缀请规范为 CO., LTD.，注意逗号和空格。');
+ if(/^(?:room|building|no\.?|unit)\s*\d/i.test(n))out.push('请把地址移到「地址 1」，在此填写制造商名称。');
+ return [...new Set(out)]
+}
+function englishStreet(t){
+ if(empty(t))return '';
+ if(/[一-龥]/.test(t))return addressDraft(t).street;
+ const list=t.normalize('NFKC').split(/[,;]+/).map(x=>x.trim()).filter(Boolean);
+ const areas=new Set([...Object.values(PROVINCES),...Object.values(CITIES)].map(x=>norm(x.en)));
+ while(list.length>1){
+ const token=list[list.length-1];
+ if(/^(CN|China|CN\s*\(China\)|\d{6})$/i.test(token)||areas.has(norm(token)))list.pop();else break
+ }
+ return list.join(', ')
+}
+const fields=['company','street'], undo={},saved={},checked={};
+const han=t=>/\p{Script=Han}/u.test(t);
+const endings=[
+ ['getigongshanghu','个体工商户','Individual Business'],
+ ['youxianzerengongsi','有限责任公司','CO., LTD.'],['gufenyouxiangongsi','股份有限公司','CO., LTD.'],['youxiangongsi','有限公司','CO., LTD.'],
+ ['fuzhuangjiagongchang','服装加工厂','Garment Processing Factory'],
+ ['tongzhuangdian','童装店',"Children’s Clothing Store"],['nvzhuangdian','女装店',"Women’s Clothing Store"],['nanzhuangdian','男装店',"Men’s Clothing Store"],
+ ['fuzhuangdian','服装店','Clothing Store'],['fushidian','服饰店','Apparel Store'],['shipindian','饰品店或食品店',''],['xiedian','鞋店','Shoe Store'],
+ ['fuzhuangchang','服装厂','Garment Factory'],['fushichang','服饰厂','Apparel Factory'],['zhiyichang','制衣厂','Garment Factory'],
+ ['jiagongchang','加工厂','Processing Factory'],['dianzishangwu','电子商务','E-commerce'],['gongzuoshi','工作室','Studio'],
+ ['jingyingbu','经营部','Business Department'],['shanghang','商行','Trading Firm'],['shangdian','商店','Store'],['gongsi','公司',''],['gongchang','工厂','Factory'],
+ ['tongzhuang','童装',"Children’s Clothing"],['fuzhuang','服装','Clothing'],['fushi','服饰','Apparel'],['maoyi','贸易','Trading'],
+ ['dian','店','Store'],['chang','厂','Factory']
+].sort((a,b)=>b[0].length-a[0].length);
+const syllables=new Set(Object.values(PINYIN_MAP_MERGED).map(x=>String(x).toLowerCase()));
+function looksPinyin(t){
+ if(t.length>255||!t)return false;
+ const lengths=new Set([0]);
+ for(let i=0;i<t.length;i++)if(lengths.has(i))for(let j=i+1;j<=Math.min(t.length,i+6);j++)if(syllables.has(t.slice(i,j)))lengths.add(j);
+ return lengths.has(t.length)
+}
+function pinyinIssue(t){
+ const words=t.toLowerCase().match(/[a-z]+/g)||[];
+ for(const word of words){
+ if(/^(?:guardian|meridian|canadian|indian|comedian|median|obsidian|circadian|arcadian|acadian|custodian|musician|cambodian|scandinavian|pedestrian|dianthus|radiant|accordion|edwardian|georgian|palladian|verdian|yichang|nanchang|xuchang|wuchang|yongchang|xinchang|jinchang|chang|zhudian)$/.test(word))continue;
+ for(const [end,cn,en] of endings){
+ if(!word.endsWith(end))continue;
+ const before=word.slice(0,-end.length);
+ const single=end==='dian'||end==='chang';
+ if(single&&before&&(!looksPinyin(before)||before.length<4))continue;
+ if(!before&&single&&words.length>1&&!new RegExp('\\b'+end+'\\s*$','i').test(t))continue;
+ if(!before&&end==='dian'&&words.length===1)continue;
+ if(single&&before.length<6&&/\b(?:factory|studio|store|co\.?,?\s*ltd\.?)\s*$/i.test(t))continue;
+ if(!single&&before&&before.length<2)continue;
+ return {word,end,cn,en,joined:!!before||end.length>6}
+ }
+ }
+ return null
+}
+function needsReview(t){
+ const p=pinyinIssue(t);
+ const mixed=/\b(?:store|factory|studio|trading firm|co\.?,?\s*ltd\.?|individual (?:business|industrial and commercial(?: household)?))\s*\)?\s+[a-z]{9,}/i.test(t)&&!!(p||glued(t));
+ return {p,mixed};
+}
+const askText='请帮我把营业执照上的制造商名称翻译成英文。中文全称为【请在这里填写执照上的一个完整名称】。请保留地名、字号、行业、企业类型和括号内的个体工商户等信息。将地名、字号、行业词和企业类型用空格分开，行业及企业类型使用标准英文，不要整串拼音连写。若有歧义请先向我确认，不要猜测或合并不同企业。最后请单独给出可填写的英文全称。';
+function helpWithName(box){
+ const card=document.createElement('div');card.className='helpName';
+ card.innerHTML='<strong>不确定怎么翻译？可以问豆包</strong><p>复制提问模板，把【】里的文字换成执照上的中文全称。核实译名后，粘贴回上方名称框重新检查。</p><div><button type="button">复制提问模板</button><a href="https://www.doubao.com/" target="_blank" rel="noopener noreferrer">打开豆包</a></div><small>模板不包含您填写的内容。本页不会自动发送信息。</small>';
+ const b=card.querySelector('button');
+ b.onclick=async()=>{
+ try{await navigator.clipboard.writeText(askText);b.textContent='✓ 模板已复制'}
+ catch{prompt('请复制这段提问模板',askText)}
+ };
+ box.append(card)
 }
 
-function buildFinalText(fields) {
-  // 单行逗号格式: Street, District, City, Province, Postal, China
-  const parts = [];
-  if (fields.street.en) parts.push(fields.street.en);
-  if (fields.district.en) parts.push(fields.district.en);
-  if (fields.city.en) parts.push(fields.city.en);
-  if (fields.province.en) {
-    const pv = fields.province.en;
-    // 直辖市不加 Province 后缀
-    const isMuni = ["Beijing","Shanghai","Tianjin","Chongqing"].includes(pv);
-    parts.push(isMuni ? pv : pv + " Province");
-  }
-  if (fields.postalCode.en) parts.push(fields.postalCode.en);
-  parts.push("China");
-  const addressLine = parts.join(", ");
-
-  // 两行：Manufacturer Name + Address
-  return "Manufacturer Name: " + (fields.company.en || "") + "\n" +
-         "Address: " + addressLine;
+function inspect(k,t,registered=false){
+ const name=k==='company',ok=[],bad=[];
+ let proposal='',cn=han(t),help=false;
+ if(empty(t))return {ok,bad:[name?'请填写营业执照上的制造商全称。':'请填写经营场所的详细地址。'],proposal};
+ if(name){
+ const base=t.normalize('NFKC'),s=nameDraft(t).replace(/\bco\s*\.?\s*,?\s*ltd\.?$/i,'CO., LTD.');
+ const {p,mixed}=needsReview(base);
+ const partial=/\bindividual\s+industrial\s+and\s+commercial\b(?!\s+households?\b)/i.test(base);
+ const uncertain=!!p||mixed||(!cn&&glued(t));
+ help=uncertain||partial;
+ if(p){
+ const hint=p.en?'确认后可参考 '+p.en+'。':'请按执照确认具体含义。';
+ bad.push('“'+p.end+'” 可能是「'+p.cn+'」的拼音。'+hint);
+ if(p.joined)bad.push('请把地名、字号、行业词和企业类型分开写，行业和企业类型请用英文。');
+ }
+ if(mixed)bad.unshift('企业类型后还有一段连写拼音，可能粘贴了两家制造商的名称。请对照执照，只保留本次要修改的一家。');
+ if(partial)bad.push('“Individual Industrial and Commercial” 缺少 Household。若执照为个体工商户，可使用 (Individual Business)。');
+ if(!uncertain&&s!==t&&!sampleName(s)&&!pinyinIssue(s)&&!companyProblems(s).length)proposal=s;
+ if(cn&&!proposal&&!sampleName(s))help=true;
+ if(cn){
+ bad.push(proposal?'当前名称含中文。请核对下方英文译名，或在原框填写正式英文名称。':'请对照中文执照，在名称框填写完整的正式英文名称。');
+ if(/(有限公司|有限责任公司|工作室|工厂|商行|个体工商户|独资企业|厂|经营部|商店)/.test(t))ok.push('已识别企业类型'+(normalizeIndividualSuffix(base).suffix&&proposal?'，译文已保留主体类型。':'。'));
+ else if(nameErrors(s))bad.push('未识别到标准企业类型，请对照执照补齐全称。');
+ if(sampleName(s))bad.push('这是教学示例，请填写自己的企业名称。')
+ }else{
+ bad.push(...companyProblems(t).filter(m=>{
+ if(p&&m.includes('疑似连写'))return false;
+ if((p||mixed||partial)&&(m.includes('后缀')||m.includes('直接写拼音')))return false;
+ return true
+ }));
+ if((p||mixed||partial)&&!bad.length)bad.push('请核对企业类型。');
+ if(!help&&/^[a-z0-9 .,'()&/-]+$/i.test(t)&&/[A-Za-z]{2}/.test(t))ok.push('使用了英文字母和允许的标点。');
+ if(!help&&!nameErrors(t)&&!bad.some(x=>x.includes('后缀'))&&!glued(t))ok.push('企业后缀格式完整。')
+ }
+ if(saved.company?.type&&!t.toUpperCase().includes(saved.company.type)&&!(saved.company.type===INDIVIDUAL_CANONICAL&&/\b(individual business|ind\.?\s*bus\.?)\)?$/i.test(t)))bad.push('请保留原名称中的企业主体类型。')
+ }else{
+ let draft=englishStreet(t),num=doorNumber(draft);
+ if(draft!==t&&!isSample(draft))proposal=draft;
+ if(cn)bad.push('后台「地址 1」需使用英文。请核对译文，再采用或自行修改。');
+ else if(/^[a-z0-9 ,.#()&'/-]+$/i.test(t)&&/[a-z]/i.test(t))ok.push('地址字符格式正确。');
+ if(!cn&&draft!==t&&draft.split(',').length<t.split(/[,;，]/).length)bad.push('请把单独的地区和邮编信息从「地址 1」中移除。');
+ const evaluation=validate(cn?draft:t,registered&&!num?'none':'yes',registered);
+ if(evaluation.street)bad.push(...evaluation.street.split('\n'));
+ if(num)ok.push('识别到门牌号 '+num.toUpperCase()+'，请与执照核对。');
+ else if(registered)ok.push('已由您确认完成无门牌号登记。');
+ if(!empty(draft)&&/\b[a-z'-]+\s+(district|town|township|county|new area|sub-?district)\b/i.test(draft))ok.push('已识别区或乡镇。');
+ if(saved.street?.num&&saved.street.num!==num)bad.push('门牌与原文中的 '+saved.street.num+' 号不一致，请核对或撤销译文。');
+ if(isSample(draft)&&!bad.some(x=>x.includes('示例')))bad.push('请勿照抄教学示例。')
+ }
+ if(proposal===t)proposal='';
+ return {ok,bad:[...new Set(bad)],proposal,help}
 }
-
-function applyFixes() {
-  // 对商家手动补填的公司名重新评估问题（是否带地址 / 是否有标准后缀）
-  const recomputeCompanyIssues = (val) => {
-    const issues = [];
-    // 1. 是否包含地址片段
-    const addressRe1 = /[一-龥]+(省|市|区|县|镇|街道|路|街)/;
-    const addressRe2 = /\b[A-Z][a-z]+(?:\s[A-Z][a-z]+)?\s+(Province|City|District|County|Town|Street|Road|Sub-district)\b/i;
-    if (addressRe1.test(val) || addressRe2.test(val)) {
-      issues.push("名称里包含了详细地址（省/市/区/县/路/街等），平台规则要求「名称仅为主体名称、不包含地址」");
-    }
-    // 2. 标准后缀（含个体工商户/独资企业等合法后缀 + 常见英文店铺后缀）
-    //    - 支持"Individual Industrial and Commercial"(缺 Household,商家常漏)
-    //    - 支持"Store/Shop/Firm/Workshop/Studio/Factory/..."等英文店铺后缀
-    const STD_SUFFIX_RE = /\b(CO\.?,?\s*LTD\.?|I\/E\s+CO\.?,?\s*LTD\.?|CORP\.?,?\s*LTD\.?|INDUSTRY\s+CO\.?,?\s*LTD\.?|FACTORY|INDUSTRY|MANUFACTURING|STUDIO|GROUP|STORE|SHOP|FIRM|WORKSHOP|Business\s+Department|Trading\s+Firm|Department\s+Store|E[\- ]?commerce\s+Studio|Individual\s+Industrial\s+and\s+Commercial(?:\s+Household)?|Individual\s+Business(?:man)?|Ind\.\s*Bus\.?|Sole\s+Proprietorship\s+Enterprise|Self[\- ]?employed|Co\.?\s*,?\s*Ltd\.?|Corp\.?\s*,?\s*Ltd\.?|Company|Limited|Inc\.?|Corp\.?|Group)\b/i;
-    // 中文后缀单独匹配,因为 \b 对中文不生效
-    const STD_SUFFIX_CN = /(有限公司|有限责任公司|股份有限公司|进出口有限公司|实业有限公司|工厂|工坊|作坊|工作室|实业|集团|个体工商户|独资企业|商行|商店|经营部|厂)/;
-    if (!STD_SUFFIX_RE.test(val) && !STD_SUFFIX_CN.test(val)) {
-      issues.push("名称缺少标准公司后缀");
-    }
-    return issues;
-  };
-
-  const inputs = document.querySelectorAll(".fix-input");
-  inputs.forEach(inp => {
-    const key = inp.dataset.key;
-    let val = inp.value.trim();
-    if (!val) {
-      currentData[key] = "";
-      if (key + "En" in currentData) currentData[key + "En"] = "";
-      if (key === "company") currentData.companyIssues = [];
-      return;
-    }
-
-    // 只处理商家真正修改过的字段(避免把 ✅ 已识别的清洗版名字再跑一遍清洗流程,导致后缀丢失)
-    const currentValMap = {
-      company: currentData.company,
-      province: currentData.province,
-      city: currentData.city,
-      district: currentData.district,
-      street: currentData.street,
-      postalCode: currentData.postalCode,
-    };
-    if (val === currentValMap[key]) return;
-
-    if (key === "company") {
-      // 先把用户输入做标点/格式规范化
-      val = normalizePunctuation(val);
-      currentData.company = val;
-      currentData.companyEn = translateCompany(val);
-      // 如果用户新填内容含"个体工商户/独资企业"后缀,追加到英文名
-      const indInfoNew = normalizeIndividualSuffix(val);
-      if (indInfoNew && indInfoNew.suffix) {
-        const stdForm = indInfoNew.suffix.toUpperCase();
-        if (currentData.companyEn.indexOf(stdForm) === -1) {
-          currentData.companyEn = currentData.companyEn + " (" + stdForm + ")";
-        }
-      }
-      // 用新值重新计算问题提示,否则旧的 issues 会一直显示
-      currentData.companyIssues = recomputeCompanyIssues(val);
-    } else if (key === "province") {
-      // 规范化:在词典里找到最长匹配的 key,作为正式省名
-      const foundProvKey = Object.keys(PROVINCES)
-        .filter(k => val.includes(k))
-        .sort((a,b) => b.length - a.length)[0];
-      if (foundProvKey) {
-        // 补"省"/"市"后缀
-        const canon = (foundProvKey.endsWith("省")||foundProvKey.endsWith("市")||foundProvKey.endsWith("自治区"))
-          ? foundProvKey
-          : foundProvKey + (PROVINCES[foundProvKey].type === "municipality" ? "市" : "省");
-        currentData.province = canon;
-        currentData.provinceEn = PROVINCES[foundProvKey].en;
-      } else {
-        // 词典里没有 → 保留原输入,render 时会判 ❌
-        currentData.province = val;
-        currentData.provinceEn = val;
-      }
-    } else if (key === "city") {
-      // 规范化:找到词典里的真实城市 key(商家写"深圳" 也能命中"深圳市")
-      //  要求 val 至少 2 个字,避免"深"也命中
-      const foundCityKey = (val.length >= 2) ? Object.keys(CITIES)
-        .filter(k => val.includes(k) || k.includes(val))
-        .sort((a,b) => b.length - a.length)[0] : undefined;
-      if (foundCityKey) {
-        currentData.city = foundCityKey;
-        currentData.cityEn = CITIES[foundCityKey].en;
-        if (!currentData.province && CITIES[foundCityKey].province) {
-          currentData.province = CITIES[foundCityKey].province;
-          const pKey = CITIES[foundCityKey].province;
-          if (PROVINCES[pKey]) currentData.provinceEn = PROVINCES[pKey].en;
-        }
-        if (!currentData.postalCode) {
-          const provKey = CITIES[foundCityKey].province;
-          currentData._postalHint = {
-            province: provKey || "",
-            city: foundCityKey,
-            postal: CITIES[foundCityKey].postal
-          };
-        }
-      } else {
-        currentData.city = val;
-        currentData.cityEn = val;
-      }
-    } else if (key === "district") {
-      const foundDistKey = (val.length >= 2) ? Object.keys(DISTRICTS)
-        .filter(k => val.includes(k) || k.includes(val))
-        .sort((a,b) => b.length - a.length)[0] : undefined;
-      if (foundDistKey) {
-        currentData.district = foundDistKey;
-        currentData.districtEn = DISTRICTS[foundDistKey].en;
-      } else {
-        currentData.district = val;
-        currentData.districtEn = pinyinizeKeepLatin(val);
-      }
-    } else if (key === "street") {
-      val = normalizePunctuation(val);
-      currentData.street = val;
-      currentData.streetEn = translateStreet(val);
-    } else if (key === "postalCode") {
-      currentData.postalCode = val;
-    }
-  });
-  render();
+function note(parent,cls,txt){let el=document.createElement('div');el.className=cls;el.textContent=txt;parent.append(el)}
+function refresh(k){
+ let text=val(k),a=inspect(k,text,$('registered').checked),box=$(k+'Check');
+ box.replaceChildren();$(k).setAttribute('aria-invalid',String(!!a.bad.length));checked[k]=text;
+ if(k==='street')$('register').hidden=empty(text)||!!doorNumber(englishStreet(text))||!!saved.street?.num;
+ if(!a.bad.length&&!a.ok.length)note(box,'good',k==='company'?'名称格式通过。':'地址 1 格式通过。');
+ for(let m of a.bad)note(box,'bad',m);
+ if(a.ok.length)note(box,'good',(a.bad.length?'':(k==='company'?'名称格式通过。':'地址 1 格式通过。'))+a.ok.join(' '));
+ if(a.help)helpWithName(box);
+ if(a.proposal){
+ const card=document.createElement('div'),tag=document.createElement('strong'),p=document.createElement('p'),b=document.createElement('button');
+ card.className='proposal';tag.textContent=han(text)?'建议译文 · 请对照执照核实':'建议写法';p.textContent=a.proposal;b.type='button';b.textContent=han(text)?'采用译文':'采用建议';
+ b.onclick=()=>{
+ if(text!==val(k))return;
+ undo[k]=text;saved[k]={draft:a.proposal,type:k==='company'?normalizeIndividualSuffix(text).suffix:'',num:k==='street'?doorNumber(a.proposal):''};
+ $(k).value=a.proposal;count(k);recheck(k)
+ };card.append(tag,p,b);box.append(card)
+ }
+ if(undo[k]){
+ let link=document.createElement('button');link.type='button';link.textContent='撤销替换';link.style.marginTop='9px';
+ link.onclick=()=>{$(k).value=undo[k];delete undo[k];delete saved[k];if(k==='street')$('registered').checked=false;count(k);recheck(k)};box.append(link)
+ }
+ return a.bad.length===0
 }
-
-function copyToClipboard(text) {
-  const show = () => {
-    const t = document.getElementById("toast");
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 1800);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(show, () => fallbackCopy(text, show));
-  } else {
-    fallbackCopy(text, show);
-  }
+function invalidate(){
+ $('result').hidden=true;$('copyCompany').textContent='复制名称';$('copyStreet').textContent='复制地址 1'
 }
-function fallbackCopy(text, cb) {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand("copy"); cb && cb(); } catch(e) {}
-  document.body.removeChild(ta);
+function recheck(k){
+ invalidate();
+ if(fields.every(id=>id===k||checked[id]===val(id)))checkAll(false);
+ else{refresh(k);$('status').textContent='请再检查两项信息。'}
 }
-
-/* ========== 7. 启动 ========== */
-document.getElementById("checkBtn").onclick = () => {
-  const raw = document.getElementById("input").value.trim();
-  if (!raw) { alert("请先输入制造商名称和地址"); return; }
-  currentData = parseAddress(raw);
-  render();
+function count(k){$(k+'Count').textContent=val(k).length+' / '+(k==='company'?255:500)}
+function checkAll(focus){
+ invalidate();
+ let issues=fields.filter(id=>!refresh(id));
+ $('run').textContent='重新检查';
+ $('status').textContent=issues.length?(issues.length===2?'两项都需修改。':(issues[0]==='company'?'请修改名称。':'请修改地址 1。')):'两项格式通过，可分别复制。';
+ $('result').hidden=!!issues.length;
+ if(focus){if(issues.length)$(issues[0]+'Check').scrollIntoView({block:'nearest'});else $('result').focus()}
+}
+for(let id of fields)$(id).oninput=()=>{
+ invalidate();delete checked[id];count(id);$(id+'Check').replaceChildren();$(id).removeAttribute('aria-invalid');
+ const prior=saved[id]?.draft||'';
+ const terms=t=>(t.toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!['individual','industrial','commercial','household','business','and','factory','ltd','apparel','garment','accessories','store','district','road','lane','street','town','room','building','unit','trading','firm'].includes(w));
+ const oldWords=terms(prior),newWords=terms(val(id));
+ const changed=prior&&oldWords.length&&newWords.length&&!oldWords.some(w=>newWords.includes(w));
+ if(!val(id)||han(val(id))||changed){delete undo[id];delete saved[id]}
+ if(undo[id]){let b=document.createElement('button');b.type='button';b.textContent='恢复替换前的原文';b.style.marginTop='8px';b.onclick=()=>{$(id).value=undo[id];delete undo[id];delete saved[id];$(id).oninput()};$(id+'Check').append(b)}
+ if(id==='street'){$('registered').checked=false;$('register').hidden=true}
+ $('status').textContent='填写后请点击检查。'
 };
-document.getElementById("clearBtn").onclick = () => {
-  document.getElementById("input").value = "";
-  currentData = null;
-  render();
-};
-</script>
-</body>
-</html>
+$('registered').onchange=()=>recheck('street');
+$('form').onsubmit=e=>{e.preventDefault();checkAll(true)};
+$('clear').onclick=()=>{for(let k of fields){$(k).value='';$(k).oninput()}$('run').textContent='检查名称和地址';$('company').focus()};
+for(let b of document.querySelectorAll('[aria-controls]')){
+ const panel=$(b.getAttribute('aria-controls'));
+ b.onclick=()=>{panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));b.textContent=panel.hidden?'查看正确示例':'收起示例'};
+ for(const ev of ['copy','cut','selectstart','dragstart'])panel.addEventListener(ev,e=>e.preventDefault());
+ document.addEventListener('copy',e=>{const range=window.getSelection();if(range.rangeCount&&!range.isCollapsed&&range.getRangeAt(0).intersectsNode(panel))e.preventDefault()})
+}
+async function copyValue(k,b){
+ if($('result').hidden||fields.some(f=>checked[f]!==val(f)||inspect(f,val(f),$('registered').checked).bad.length)){checkAll(true);return}
+ let v=val(k);
+ try{await navigator.clipboard.writeText(v)}catch{
+ let f=$(k);f.focus();f.select();let copied=false;try{copied=document.execCommand('copy')}catch{}
+ if(!copied){$('status').textContent='文字已选中，请手动复制。';return}}
+ b.textContent=k==='company'?'✓ 名称已复制':'✓ 地址 1 已复制'
+}
+$('copyCompany').onclick=()=>copyValue('company',$('copyCompany'));
+$('copyStreet').onclick=()=>copyValue('street',$('copyStreet'));
+</script></body></html>

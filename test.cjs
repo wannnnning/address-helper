@@ -1,33 +1,43 @@
-const fs = require('node:fs');
-const vm = require('node:vm');
-const assert = require('node:assert/strict');
-const html = fs.readFileSync(__dirname+'/index.html','utf8');
-const elements = {};
-const ctx = {document:{getElementById(id){return elements[id] ||= {value:'',innerHTML:''}},querySelectorAll(){return ctx.inputs || []}}, navigator:{}, setTimeout};
-vm.createContext(ctx);
-vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
-const cases = [
- ['Shantou City Gurao Town Xian Ma Chi Lane GuraoTown Shantou CN(China)',false],
- ['科苑路',false],['科苑路518057',false],['Keyuan Road 518057',false],
- ['科苑路A栋502室',false],['科苑路1号楼',false],['谷饶镇',false],
- ['科苑路88号',true],['科苑路八十八号',true],['科苑路８８号',true],
- ['No.88 Keyuan Road',true],['88 Keyuan Road',true],['Keyuan Road 88',true],
- ['No.88',false],['幸福工业园8号',true]
-];
-for(const [s,expected] of cases) assert.equal(ctx.validateStreet(s).ok,expected,s);
-vm.runInContext('currentData = parseAddress("美丽有限公司，广东省深圳市南山区科苑路88号，邮编518057"); render()',ctx);
-assert.match(elements.resultArea.innerHTML,/必填字段格式检查通过/);
-ctx.inputs = [{dataset:{key:'street'},value:'Keyuan Road'}];
-ctx.applyFixes();
-assert.match(elements.resultArea.innerHTML,/缺少门牌号/);
-assert.doesNotMatch(elements.resultArea.innerHTML,/class="final-card"/);
-ctx.inputs = [{dataset:{key:'street'},value:''}]; ctx.applyFixes();
-assert.equal(vm.runInContext('currentData.street',ctx),'');
-assert.equal(vm.runInContext('currentData.streetEn',ctx),'');
-ctx.inputs = [{dataset:{key:'postalCode'},value:'51805799'}];ctx.applyFixes();
-assert.match(elements.resultArea.innerHTML,/请填有效的六位邮编/);
-console.log('Passed 15 address cases and initial/update/clear/postal regression checks');
+const assert=require('assert/strict'),s=require('fs').readFileSync(__dirname+'/index.html','utf8'),js=s.split('<script>')[1].split('</script>')[0];
+const ids=[...s.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);assert.equal(s.match(/<textarea/g).length,2);
+class F{querySelector(v){return v==='button'?(this.btn=new F()):null}constructor(){this.value='';this.children=[];this.style={};this.checked=false;this.hidden=true}addEventListener(){}scrollIntoView(){}setAttribute(){}removeAttribute(){}replaceChildren(){this.children=[]}append(...a){this.children.push(...a)}focus(){}}
+let a=Object.fromEntries(ids.map(k=>[k,new F])),clip='';
+let d={getElementById:k=>a[k],querySelectorAll:()=>[],addEventListener(){},createElement:()=>new F()};
+let inspect=new Function('document','navigator',js+';return inspect')(d,{clipboard:{writeText:async t=>clip=t}});
+let input=(k,t)=>{a[k].value=t;a[k].oninput()},check=()=>a.form.onsubmit({preventDefault(){}}),apply=k=>a[k+'Check'].children.find(x=>x.className==='proposal').children[2].onclick();
+(async()=>{
+check();assert(a.result.hidden);
+let example='Example Sample Clothing Store (Individual Industrial and Commercial) Xingyuetongzhuangdian';
+input('company',example);check();
+let issue=inspect('company',example);
+assert(!issue.proposal&&issue.help&&issue.bad.join('').includes('童装店')&&!issue.bad.join('').includes('CO., LTD.'));
+await a.companyCheck.children.find(x=>x.className==='helpName').btn.onclick();assert(clip.includes('营业执照')&&!clip.includes('Xiaoran'));
+for(let k of ['Xingyuedian','Xingyuetongzhuangdian','Guangzhouxingchenfuzhuangchang','Xingheshanghang','Guangzhouyouxiangongsi','Qingninggongzuoshi','Xiaolunvzhuangdian']){let q=inspect('company',k);assert(q.help&&!q.proposal&&q.bad.length,k)}
+for(let k of ['Canadian Apparel Co., Ltd.','GUARDIAN FACTORY','Meridian Clothing Store','NANCHANG LANHAI APPAREL CO., LTD.','Example Sample Clothing Store (Individual Business)'])assert(!inspect('company',k).bad.length,k);
 
-for (const [input, fragment] of [['科苑路八十八号','No.88'],['科苑路８８号','No.88'],['科苑路88-1号A栋502室','No.88-1'],['幸福村88号','Village']]) assert.ok(ctx.translateStreet(input).includes(fragment),input);
-for (const input of ['科苑路无门牌号，订单88号','科苑路电话13800138000号']) assert.equal(ctx.validateStreet(input).ok,false);
-console.log('Translation preservation and misleading-number tests passed');
+input('company','义乌市星辰饰品商行（个体工商户）');input('street','深圳市南山区星光路98号3号楼502室');check();assert(a.result.hidden);assert(a.company.value.includes('个体'));apply('company');assert(a.company.value.includes('INDIVIDUAL'));apply('street');assert(!a.result.hidden);await a.copyCompany.onclick();assert.equal(clip,a.company.value);await a.copyStreet.onclick();assert.equal(clip,'Room 502, Building 3, No. 98 Xingguang Road, Nanshan District');
+let old=a.company.value;input('company',old.split(' (')[0]);check();assert(a.result.hidden);input('company',old);check();assert(!a.result.hidden);
+a.streetCheck.children.at(-1).onclick();assert(a.result.hidden);assert(a.street.value.includes('深圳'));
+input('street','Xian Ma Chi Lane, Gurao Town');check();assert(a.result.hidden&&!a.register.hidden);a.registered.checked=true;a.registered.onchange();assert(!a.result.hidden);
+input('street','Room 502, Building A, No. 88 Kexue Road, Nanshan District');check();assert(a.result.hidden);
+input('street','No. 18 Renmin Road, Nanshan District, Shenzhen, Guangdong Province, 518057, China');check();assert(a.result.hidden);apply('street');assert(!a.result.hidden);
+input('company','SHENZHEN YUNDUO APPAREL CO., LTD.');check();assert(a.result.hidden);
+input('company','Guangzhouxingchenfushi Co.,');check();assert(inspect('company',a.company.value).bad.length>=2);
+input('company','SHENZHEN LANHAI APPAREL CO., LTD.');check();assert(!a.result.hidden);a.clear.onclick();assert(a.result.hidden&&!a.company.value&&!a.street.value);
+// Only a real street number, not a room, building or postal code, can satisfy this check.
+for(const value of [
+ 'Shantou City Gurao Town Xian Ma Chi Lane GuraoTown Shantou CN(China)',
+ 'Keyuan Road, Nanshan District', 'Keyuan Road 518057, Nanshan District',
+ 'Room 502, Building A, Keyuan Road, Nanshan District',
+ 'Building No. 1, Keyuan Road, Nanshan District', 'No.88',
+ 'No. 13800138000 Keyuan Road, Nanshan District'
+]) assert(inspect('street',value).bad.length,value);
+for(const value of ['No.88 Keyuan Road, Nanshan District','88 Keyuan Road, Nanshan District'])
+ assert.equal(inspect('street',value).bad.length,0,value);
+for(const value of ['南山区科苑路八十八号','南山区科苑路８８号','南山区科苑路88-1号A栋502室']){
+ const translated=inspect('street',value).proposal;
+ assert.match(translated,/No. 88/);
+ assert.equal(inspect('street',translated).bad.length,0,translated)
+}
+console.log('Manufacturer, translation, registration, copy and street checks passed')
+})()
