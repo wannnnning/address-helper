@@ -1782,6 +1782,8 @@ function englishStreet(t){
  const areas=new Set([...Object.values(PROVINCES),...Object.values(CITIES)].map(x=>norm(x.en)));
  while(list.length>1){
  const token=list[list.length-1];
+ // Preserve a county-level city after the prefecture has been split out.
+ if(/ City$/i.test(token)&&list.slice(0,-1).some(x=>/ (?:Sub-?district|Town|Township|Village)$/i.test(x))&&['Yiwu','Jinjiang'].some(x=>norm(token)===norm(x)))break;
  if(/^(CN|China|CN\s*\(China\)|\d{6})$/i.test(token)||areas.has(norm(token)))list.pop();else break
  }
  return list.join(', ')

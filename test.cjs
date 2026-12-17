@@ -39,5 +39,10 @@ for(const value of ['南山区科苑路八十八号','南山区科苑路８８�
  assert.match(translated,/No. 88/);
  assert.equal(inspect('street',translated).bad.length,0,translated)
 }
+for(const raw of ['浙江省金华市义乌市稠城街道人民路18号','福建省泉州市晋江市陈埭镇幸福路66号']){
+ const draft=inspect('street',raw).proposal;
+ assert.match(draft,/ (Yiwu|Jinjiang) City$/);
+ assert.equal(inspect('street',draft).bad.length,0);
+}
 console.log('Manufacturer, translation, registration, copy and street checks passed')
 })()
