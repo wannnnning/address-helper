@@ -14,11 +14,16 @@ textarea{display:block;resize:vertical;width:100%;padding:13px 15px;border-radiu
 .actions{margin-top:22px;border-top:1px solid #e5eaec;padding-top:19px}.actions div{display:flex;gap:10px}.actions span{font-size:13px;color:#52626b}#result{background:#eaf7f4}#result h2{font-size:16px;color:#006258}#result .row{justify-content:flex-start;margin:10px 0;flex-wrap:wrap}footer{margin:16px auto;text-align:center}#result:focus{outline:none}[hidden]{display:none!important}
 @media(max-width:610px){aside,article{padding:17px}nav small{display:none}.routes{grid-template-columns:1fr;gap:4px}.routes b{margin-top:4px}.start,.actions{align-items:flex-start;flex-direction:column}.actions div{width:100%}.actions .primary{flex:1;padding:10px}.eg{grid-template-columns:1fr 1fr}.eg div:nth-child(4){grid-column:1/-1}.label{gap:4px}label{font-size:16px}.minor{padding:5px 8px}.line{align-items:flex-start}.proposal{padding:12px}.proposal .row{flex-wrap:wrap}}
 .helpName{background:#f3f7fb;border:1px solid #dbe6ee;border-radius:10px;padding:15px 17px;margin-top:13px}.helpName p{font-size:13px;color:#465865;margin:4px 0 10px}.helpName div{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.helpName button{color:#006c66;border-color:#007770}.helpName small{display:block;margin-top:9px;font-size:12px}.bad{overflow-wrap:anywhere}
+.deadline{margin-top:12px;padding:13px 16px;border-left:4px solid #c44a22;border-radius:8px;background:#fff5ed;color:#633923}.deadline strong{color:#9b3018}.deadline time{white-space:nowrap}.deadline p{margin-top:4px}
 </style></head><body>
 <header><nav><h1><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="white" stroke-width="1.8"><path d="M20 10Q20 15 12 22Q4 15 4 10a8 8 0 1 1 16 0Z"/><path d="m8 10 3 3 5-6"/></svg>制造商地址自查助手</h1><small>仅在本机检查，不会自动提交</small></nav></header>
-<main><aside><h2>先在商家中心找到制造商信息</h2>
+<main><aside><div class="row start" style="border:0;padding:0"><h2>第一步：用公司全称查询待整改制造商</h2><a style="flex:none" href="https://bytedance.my.larkoffice.com/share/base/query/shrmylZfu87IZzD5KpQDxp7608f" target="_blank" rel="noopener noreferrer">查询待整改制造商</a></div>
+<div class="deadline"><strong>整改截止日期：<time datetime="2027-01-31">2027 年 1 月 31 日</time></strong>
+<p>请查看查询结果中的「待整改制造商条数」。<strong>查出几条，就必须整改几条。</strong></p>
+<p>例如，查出 13 条，就要全部改完 13 条。<strong>如果只改 1 条，其余未整改的制造商所关联的商品仍会被下架。</strong></p></div>
+<p style="margin-top:12px">请保留查询结果，每次在本页自查一条，再到商家中心修改并保存。逐条核对，直到全部完成。</p>
 <div class="routes"><b>修改已有信息</b><span>商家中心 → 合规中心 → 合规资质 → 制造商信息 → 更新</span><b>补充制造商信息</b><span>商家中心 → 合规中心 → 合规资质 → 制造商信息 → 管理商品 → 绑定商品</span></div>
-<div class="row start"><p>保留后台页面，查询需要修改的商品，确认对应的制造商后回到这里。</p><a style="flex:none" href="https://bytedance.my.larkoffice.com/share/base/query/shrmylZfu87IZzD5KpQDxp7608f" target="_blank" rel="noopener noreferrer">查询需修改的商品</a></div></aside>
+</aside>
 <article><form id="form" novalidate autocomplete="off">
 <section class="field"><div class="label"><label for="company"><span class="index">1</span>制造商名称</label><button type="button" class="minor" aria-controls="nameSample" aria-expanded="false">查看正确示例</button></div>
 <div class="example" id="nameSample" hidden><strong>名称示例 · 仅供参考，请勿照抄</strong><div class="firm"><small>有限公司 · 地名、字号、行业和企业类型分开写</small><b>SHENZHEN YUNDUO APPAREL CO., LTD.</b></div>
